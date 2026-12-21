@@ -88,12 +88,13 @@ function delNote(key,id){
  o[key]=o[key].filter(x=>x.id!==id);if(!o[key].length)delete o[key];
  writeNotes(o);
 }
+const clean=t=>String(t).replace(/\*\*/g,'').replace(/^#{1,6}\s*/gm,'');
 const when=t=>t?new Date(t).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'}):'';
 // 노트 한 개를 그린다. 삭제는 두 번 눌러야 지워진다.
 function noteEl(key,n,after){
  const d=document.createElement('div');d.className='note';
  const q=document.createElement('div');q.className='nq';q.textContent=(n.phrase?n.phrase+' · ':'')+when(n.t);
- const t=document.createElement('div');t.className='nt';t.textContent=n.text;
+ const t=document.createElement('div');t.className='nt';t.textContent=clean(n.text);
  const b=document.createElement('button');b.type='button';b.className='nd';b.textContent='삭제';
  let tm=0;
  b.onclick=()=>{
@@ -458,57 +459,66 @@ async function gotoCard(key){
 // 단어장 항목을 누르면 해석을 팝업으로 보여 준다.
 function openVocabPop(ref,n){
  const dlg=$('vpop');if(!dlg)return;
+ const same=(readNotes()[ref]||[]).filter(x=>x.a===n.a&&x.b===n.b).sort((x,y)=>x.t-y.t);
+ if(!same.length){if(dlg.open)dlg.close();return}
  $('vpop-h').textContent=n.phrase||'(표현)';
  const b=$('vpop-b');b.innerHTML='';
  const row=document.createElement('div');row.className='vp-row';
  const hear=document.createElement('button');hear.type='button';hear.textContent='▶ 영어로 듣기';hear.onclick=()=>say(n.phrase);
  const tag=document.createElement('span');tag.className='vt';tag.textContent=(n.a===n.b?'단어':'구절 표현')+' · '+ref;
- row.append(hear,tag);b.append(row);
+ row.append(hear,tag);
+ if(ownerOf(ref)){const g=document.createElement('button');g.type='button';g.textContent='카드에서 보기';g.onclick=()=>{dlg.close();gotoCard(ref)};row.append(g)}
+ b.append(row);
  if(n.a===n.b){
   const k=key(n.phrase),e=DICT[k]||DICT[k.replace(/’s$/,'')];
   if(e){const d=document.createElement('div');d.className='box';const h=document.createElement('p');h.className='bh';h.textContent='사전';const t=document.createElement('p');t.textContent=`[${e[0]}] ${e[1]}`;d.append(h,t);b.append(d)}
  }
- const same=(readNotes()[ref]||[]).filter(x=>x.a===n.a&&x.b===n.b).sort((x,y)=>x.t-y.t);
  same.forEach((x,i)=>{
   const d=document.createElement('div');d.className='box';
   const h=document.createElement('p');h.className='bh';h.textContent=same.length>1?`내 AI 답변 ${i+1}/${same.length}`:'내 AI 답변';
-  const t=document.createElement('div');t.className='nt';t.textContent=x.text;
-  d.append(h,t);b.append(d);
+  const t=document.createElement('div');t.className='nt';t.textContent=clean(x.text);
+  const del=document.createElement('button');del.type='button';del.className='nd2';del.textContent='삭제';
+  let tm=0;del.onclick=()=>{
+   if(del.dataset.armed!=='1'){del.dataset.armed='1';del.textContent='정말 삭제?';tm=setTimeout(()=>{del.dataset.armed='';del.textContent='삭제'},3000);return}
+   clearTimeout(tm);delNote(ref,x.id);
+   const i2=cards.findIndex(c=>c.ref===ref);if(i2>=0)refreshMine(i2);
+   drawVocab();openVocabPop(ref,n);
+  };
+  d.append(h,t,del);b.append(d);
  });
- if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');
+ if(!dlg.open){if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','')}
 }
+// 단어장: 단어 카드와 구절 표현 카드로 나누어 보여 주고, 카드를 누르면 해석이 팝업으로 뜬다.
 function drawVocab(){
  const all=readNotes(),q=$('vq').value.trim().toLowerCase(),box=$('vl');
  box.innerHTML='';
- const groups=Object.keys(all).map(k=>{
-  const l=all[k].filter(n=>(vfilter==='all'||(vfilter==='w'?n.a===n.b:n.a<n.b))&&(!q||(n.phrase+' '+n.text+' '+k).toLowerCase().includes(q)));
-  return {k,l,last:Math.max(0,...all[k].map(n=>n.t))};
- }).filter(g=>g.l.length).sort((x,y)=>y.last-x.last);
- const total=groups.reduce((s,g)=>s+g.l.length,0);
- $('vmsg').textContent=Object.keys(all).length?`${total}개`:'아직 저장한 답변이 없어요. 구절의 영어 단어를 누르거나 여러 단어를 드래그한 뒤, 팝업의 ‘내 AI에게 물어서 저장하기’를 써 보세요.';
- groups.forEach(g=>{
-  const sec=document.createElement('section');sec.className='vg';
-  const h=document.createElement('div');h.className='vh';
-  const t=document.createElement('b');t.textContent=g.k;h.append(t);
-  if(ownerOf(g.k)){const b=document.createElement('button');b.type='button';b.textContent='카드에서 보기';b.onclick=()=>gotoCard(g.k);h.append(b)}
-  sec.append(h);
-  g.l.slice().sort((x,y)=>x.a-y.a||x.t-y.t).forEach(n=>{
-   const el=noteEl(g.k,n,()=>{
-    const i=cards.findIndex(c=>c.ref===g.k);if(i>=0)refreshMine(i);
-    drawVocab();
-   });
-   const tag=document.createElement('span');tag.className='vt';tag.textContent=n.a===n.b?'단어':'구절 표현';
-   el.querySelector('.nq').prepend(tag);
-   const ph=document.createElement('button');ph.type='button';ph.className='vphr';ph.textContent=(n.phrase||'(표현)')+' ›';ph.setAttribute('aria-label',n.phrase+' 해석 팝업으로 보기');
-   el.insertBefore(ph,el.firstChild);
-   el.classList.add('vitem');
-   const open=()=>openVocabPop(g.k,n);
-   ph.onclick=open;
-   el.addEventListener('click',e=>{if(!e.target.closest('button'))open()});
-   sec.append(el);
+ // 같은 구절·같은 구간은 카드 하나로 묶는다.
+ const items=new Map();
+ Object.keys(all).forEach(k=>all[k].forEach(n=>{
+  if(vfilter==='w'&&n.a!==n.b)return;if(vfilter==='p'&&n.a===n.b)return;
+  if(q&&!(n.phrase+' '+n.text+' '+k).toLowerCase().includes(q))return;
+  const id=k+'|'+n.a+'|'+n.b;
+  const it=items.get(id)||{k,n,cnt:0,last:0};it.cnt++;it.last=Math.max(it.last,n.t);items.set(id,it);
+ }));
+ const list=[...items.values()].sort((x,y)=>y.last-x.last);
+ const total=Object.keys(all).reduce((s,k)=>s+all[k].length,0);
+ $('vmsg').textContent=total?`카드 ${list.length}개 · 답변 ${total}개`:'아직 저장한 답변이 없어요. 구절의 영어 단어를 누르거나 여러 단어를 드래그한 뒤, 팝업의 ‘내 AI에게 물어서 저장하기’를 써 보세요.';
+ const sec=(title,arr)=>{
+  if(!arr.length)return;
+  const s=document.createElement('section');s.className='vsec';
+  const h=document.createElement('h3');h.textContent=`${title} ${arr.length}`;
+  const g=document.createElement('div');g.className='vgrid';
+  arr.forEach(it=>{
+   const c=document.createElement('button');c.type='button';c.className='vcard'+(it.n.a===it.n.b?' w':' p');
+   c.setAttribute('aria-label',`${it.n.phrase} 해석 보기`);
+   const t=document.createElement('b');t.textContent=it.n.phrase||'(표현)';
+   const r=document.createElement('span');r.textContent=it.k.split(' · ')[0]+(it.cnt>1?` · 답변 ${it.cnt}`:'');
+   c.append(t,r);c.onclick=()=>openVocabPop(it.k,it.n);g.append(c);
   });
-  box.append(sec);
- });
+  s.append(h,g);box.append(s);
+ };
+ sec('단어 카드',list.filter(x=>x.n.a===x.n.b));
+ sec('구절 표현 카드',list.filter(x=>x.n.a!==x.n.b));
 }
 $('vocabbtn').addEventListener('click',()=>{$('vq').value='';vfilter='all';$('vf').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f==='all')));drawVocab();$('vcopymsg').textContent='';if(vdlg.showModal)vdlg.showModal();else vdlg.setAttribute('open','')});
 $('vq').addEventListener('input',drawVocab);
@@ -529,5 +539,16 @@ showTopic(first);
 // ── PWA: 서비스 워커 ────────────────────────────
 if('serviceWorker' in navigator){
  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+ // 새 버전이 활성화되면 안내 띠를 보여 준다(자동으로 새로고침하지 않아 입력 중인 내용이 사라지지 않는다).
+ if(navigator.serviceWorker.controller){
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+   if(document.getElementById('newver'))return;
+   const b=document.createElement('div');b.id='newver';b.setAttribute('role','status');
+   const t=document.createElement('span');t.textContent='새 버전이 있어요. ';
+   const r=document.createElement('button');r.type='button';r.textContent='새로고침';r.onclick=()=>location.reload();
+   const x=document.createElement('button');x.type='button';x.textContent='나중에';x.onclick=()=>b.remove();
+   b.append(t,r,x);document.body.append(b);
+  });
+ }
 }
 })();
