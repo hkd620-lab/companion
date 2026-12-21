@@ -260,3 +260,6 @@ dialog#vpop{max-height:calc(100% - 24px)}
 .vcard span{font-size:12px;color:var(--soft)}
 .vcard.p{grid-column:1/-1}
 .nd2{margin-top:6px;min-height:34px;padding:2px 12px;font-size:13px}
+
+.sk-msg{font-size:13px;color:var(--soft);align-self:center}
+#saveknown{border-color:var(--wheat);font-weight:700}

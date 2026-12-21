@@ -83,6 +83,17 @@ function addNote(key,n){
  o[key]=l;
  return writeNotes(o)?'ok':'fail';
 }
+// 앱에 미리 들어 있는 해설(사전·구절별 해설·문법 설명)을 그대로 단어장에 저장한다.
+function saveKnown(row,ref,lo,hi,phrase,text){
+ const b=document.createElement('button');b.type='button';b.id='saveknown';b.textContent='단어장에 저장';
+ const m=document.createElement('span');m.className='sk-msg';m.setAttribute('role','status');
+ b.onclick=()=>{
+  const r=addNote(ref,{a:lo,b:hi,phrase,text});
+  m.textContent={ok:'단어장에 저장했어요.',dup:'이미 단어장에 있어요.',full:'이 구절에는 더 저장할 수 없어요(최대 50개).',fail:'저장하지 못했어요.'}[r];
+  if(r==='ok'){const i=cards.findIndex(c=>c.ref===ref);if(i>=0)refreshMine(i);const mp=pc.querySelector('.mine2 .mh');}
+ };
+ row.append(b,m);
+}
 function delNote(key,id){
  const o=readNotes();if(!o[key])return;
  o[key]=o[key].filter(x=>x.id!==id);if(!o[key].length)delete o[key];
@@ -116,13 +127,28 @@ function refreshMine(i){
  wrap.append(b);
 }
 // 카드의 저장한 답변을 팝업으로 보여 준다(스크롤 없이).
+let curMine=-1;
 function openMine(i){
  const c=cards[i];const dlg=$('minedlg');if(!c||!dlg)return;
+ curMine=i;
  $('mine-h').textContent=c.ref+' · 내 AI 답변';
  const box=$('mine-l');box.innerHTML='';
  const l=notesFor(c.ref);
  if(!l.length){box.innerHTML='<p class="hint">저장한 답변이 없어요.</p>'}
- l.slice().sort((x,y)=>x.a-y.a||x.t-y.t).forEach(n=>box.append(noteEl(c.ref,n,()=>{refreshMine(i);openMine(i)})));
+ // 같은 구간은 카드 하나로 묶고, 카드를 누르면 그 해석이 열린다.
+ const m=new Map();
+ l.slice().sort((x,y)=>x.a-y.a||x.t-y.t).forEach(n=>{const id=n.a+'|'+n.b;const it=m.get(id)||{n,cnt:0};it.cnt++;m.set(id,it)});
+ const hint=document.createElement('p');hint.className='hint';hint.textContent='카드를 누르면 해석이 열려요.';
+ if(m.size)box.append(hint);
+ const g=document.createElement('div');g.className='vgrid';
+ [...m.values()].forEach(it=>{
+  const cd=document.createElement('button');cd.type='button';cd.className='vcard '+(it.n.a===it.n.b?'w':'p');
+  cd.setAttribute('aria-label',`${it.n.phrase} 해석 보기`);
+  const t=document.createElement('b');t.textContent=it.n.phrase||'(표현)';
+  const r=document.createElement('span');r.textContent=(it.n.a===it.n.b?'단어':'구절 표현')+(it.cnt>1?` · 답변 ${it.cnt}`:'');
+  cd.append(t,r);cd.onclick=()=>openVocabPop(c.ref,it.n);g.append(cd);
+ });
+ box.append(g);
  if(!dlg.open)dlg.showModal();
 }
 
@@ -265,6 +291,12 @@ function showWord(w,i,wk){
  }
  const cx=pc.querySelector('.ctx');
  if(ctx){const b=document.createElement('b');b.textContent=ai?'이 구절에서 (내 AI의 해설) ':'이 구절에서 ';cx.append(b,ctx)}else cx.remove();
+ if(e||ctx){
+  const parts=['[앱 해설]'];
+  if(e)parts.push(`발음 [${e[0]}] · 뜻: ${e[1]}`);
+  if(ctx)parts.push(`${ai?'이 구절에서(내 AI의 해설)':'이 구절에서'}: ${ctx}`);
+  if(Number.isInteger(wk)&&cards[i])saveKnown(pc.querySelector('.row'),cards[i].ref,wk,wk,w,parts.join('\n'));
+ }
  $('again').onclick=()=>say(w);
  $('slow').onclick=()=>{const r=rate.value;rate.value=0.6;say(w);rate.value=r};
  if(Number.isInteger(wk)&&cards[i])mineBox(pc.querySelector('.mine2'),w,i,wk,wk);
@@ -320,6 +352,7 @@ function showPhrase(phrase,verse,ks){
   if(gl.length){const d=document.createElement('div');d.className='gw';d.textContent='단어: '+gl.join(' · ');box.append(d)}
  }
  mineBox(pc.querySelector('.mine2'),phrase,verse,lo,hi);
+ if(hits.length&&cards[verse])saveKnown(pc.querySelector('.row'),cards[verse].ref,lo,hi,phrase,['[앱 해설]',...hits.map(g=>`${g.p}: ${g.n}`)].join('\n'));
  $('hear').onclick=()=>say(phrase);
  pop.classList.add('show');
 }
@@ -482,7 +515,7 @@ function openVocabPop(ref,n){
    if(del.dataset.armed!=='1'){del.dataset.armed='1';del.textContent='정말 삭제?';tm=setTimeout(()=>{del.dataset.armed='';del.textContent='삭제'},3000);return}
    clearTimeout(tm);delNote(ref,x.id);
    const i2=cards.findIndex(c=>c.ref===ref);if(i2>=0)refreshMine(i2);
-   drawVocab();openVocabPop(ref,n);
+   drawVocab();if($('minedlg').open&&curMine>=0)openMine(curMine);openVocabPop(ref,n);
   };
   d.append(h,t,del);b.append(d);
  });
