@@ -168,3 +168,5 @@ dialog#minedlg::backdrop{background:rgba(0,0,0,.45)}
 #pop .row{border-top:1px dashed var(--line);padding-top:10px}
 #minedlg .note,#vocab .vg{border:2px solid var(--line)}
 #vocab .vg{padding:10px 12px;border-radius:12px}
+
+.note .nh{min-height:32px;padding:2px 10px;margin:4px 0 2px;font-size:13px;border:1px solid var(--wheat);border-radius:8px;background:var(--card);color:var(--ink)}

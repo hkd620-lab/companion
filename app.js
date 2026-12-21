@@ -100,7 +100,8 @@ function noteEl(key,n,after){
   if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='정말 삭제?';tm=setTimeout(()=>{b.dataset.armed='';b.textContent='삭제'},3000);return}
   clearTimeout(tm);delNote(key,n.id);after();
  };
- d.append(q,t,b);return d;
+ if(n.phrase){const h=document.createElement('button');h.type='button';h.className='nh';h.textContent='▶ 듣기';h.setAttribute('aria-label',n.phrase+' 영어 발음 듣기');h.onclick=()=>say(n.phrase);d.append(q,h,t,b)}else d.append(q,t,b);
+ return d;
 }
 // 카드 아래 '내 AI 답변' 목록(답변이 있을 때만)
 function refreshMine(i){
@@ -350,9 +351,13 @@ function mineBox(host,phrase,verse,lo,hi){
  pb.onclick=async()=>{try{const t=await navigator.clipboard.readText();if(t.trim()){ta.value=t;msg.textContent='클립보드의 내용을 붙여넣었어요. 확인하고 저장하세요.'}else msg.textContent='클립보드가 비어 있어요.'}catch(e){msg.textContent='자동으로 붙여넣지 못했어요. 아래 칸에 직접 붙여넣어 주세요.';ta.focus()}};
  const sv=document.createElement('button');sv.type='button';sv.className='pri';sv.textContent='이 구간에 저장';
  const msg=document.createElement('p');msg.className='hint';msg.setAttribute('role','status');
- const QS=[
-  {n:'뜻과 문법 설명',f:()=>`다음 영어 성경(World English Bible) 구절에서 ‘${phrase}’ 부분의 뜻과 문법을 한국어로 쉽게 설명해 주세요. 이 구절의 앞뒤 맥락에 맞게 시제, 구문, 문장 안에서의 역할을 알려 주세요.\n\n${c.ref}\n${c.en}`},
-  {n:'예시 문장 5개',f:()=>`영어 성경 구절(World English Bible)에 나온 표현 ‘${phrase}’를 주제로, 같은 표현이나 문법을 써서 쉽고 자연스러운 영어 예시 문장 5개를 만들어 주세요. 각 문장마다 한국어 번역과 한 줄 설명을 붙여 주세요. 원래 구절의 의미에서 벗어나지 않게 해 주세요.\n\n${c.ref}\n${c.en}`}
+ const one=lo===hi;
+ const QS=one?[
+  {n:'발음과 뜻(요약)',f:()=>`영어 단어 ‘${phrase}’에 대해 아래 형식으로만, 사실만 짧게 답해 주세요. 인사말, 서론, 예문, 부연 설명은 쓰지 마세요.\n발음: (IPA)\n한국어 유사발음: (한글로 표기)\n뜻: (한국어, 한 줄)\n이 구절에서의 뜻: (한국어, 한 줄)\n\n${c.ref}\n${c.en}`},
+  {n:'예시 문장 3개',f:()=>`영어 단어 ‘${phrase}’를 쓴 쉬운 영어 예시 문장 3개를 만들어 주세요. 각 문장 아래에 한국어 번역 한 줄만 붙이고, 다른 설명은 쓰지 마세요.\n\n${c.ref}\n${c.en}`}
+ ]:[
+  {n:'뜻과 문법(요약)',f:()=>`다음 영어 성경(World English Bible) 구절에서 ‘${phrase}’ 부분의 뜻과 문법을 한국어로 3줄 이내로, 사실만 간결하게 답해 주세요. 인사말, 서론, 반복, 부연 설명은 쓰지 마세요. 아래 형식으로 답하세요.\n뜻: \n문법: \n\n${c.ref}\n${c.en}`},
+  {n:'예시 문장 5개',f:()=>`영어 성경 구절(World English Bible)에 나온 표현 ‘${phrase}’를 써서 쉬운 영어 예시 문장 5개를 만들어 주세요. 각 문장 아래에 한국어 번역 한 줄만 붙이고, 다른 설명은 쓰지 마세요.\n\n${c.ref}\n${c.en}`}
  ];
  const qsel=document.createElement('select');qsel.setAttribute('aria-label','질문 종류');
  QS.forEach((q,k)=>{const o=document.createElement('option');o.value=k;o.textContent=q.n;qsel.append(o)});
