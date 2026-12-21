@@ -501,6 +501,7 @@ function drawVocab(){
    el.querySelector('.nq').prepend(tag);
    const ph=document.createElement('button');ph.type='button';ph.className='vphr';ph.textContent=(n.phrase||'(표현)')+' ›';ph.setAttribute('aria-label',n.phrase+' 해석 팝업으로 보기');
    el.insertBefore(ph,el.firstChild);
+   el.classList.add('vitem');
    const open=()=>openVocabPop(g.k,n);
    ph.onclick=open;
    el.addEventListener('click',e=>{if(!e.target.closest('button'))open()});
