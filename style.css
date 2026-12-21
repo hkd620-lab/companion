@@ -138,3 +138,10 @@ dialog#vocab::backdrop{background:rgba(0,0,0,.45)}
 #vocab .vh button{min-height:34px;font-size:13px;padding:0 10px}
 .vt{display:inline-block;font-size:11px;border:1px solid var(--wheat);color:var(--wheat);border-radius:6px;padding:0 5px;margin-right:6px}
 article.flash{outline:3px solid var(--wheat);outline-offset:2px;transition:outline-color .3s}
+
+dialog#minedlg{width:min(640px,calc(100% - 20px));max-height:calc(100% - 24px);border:2px solid var(--wheat);border-radius:14px;background:var(--card);color:var(--ink);padding:0 18px 18px;overflow:auto}
+dialog#minedlg::backdrop{background:rgba(0,0,0,.45)}
+#minedlg .dh{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--card);padding:14px 0 6px;z-index:1}
+#minedlg h2{font:700 18px/1.3 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;margin:0}
+#minedlg .dh .x{border:0;background:none;font-size:22px;min-height:40px}
+.minebtn{margin-top:8px;min-height:40px;padding:6px 14px;border:1px solid var(--wheat);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px}

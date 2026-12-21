@@ -1,6 +1,6 @@
 // Companion(동행) 서비스 워커 — 앱 셸을 캐시해 오프라인에서도 열린다.
 // 파일을 바꾸면 VERSION을 올려 예전 캐시를 비운다.
-const VERSION='companion-v4';
+const VERSION='companion-v5';
 const SHELL=['./','./index.html','./style.css','./data.js','./gram.js','./books.js','./topiclib.js','./topics.js','./addtopic.js','./app.js','./manifest.json',
  './icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png'];
 

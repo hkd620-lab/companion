@@ -108,11 +108,20 @@ function refreshMine(i){
  if(!c||!wrap)return;
  const l=notesFor(c.ref);wrap.innerHTML='';
  if(!l.length)return;
- const det=document.createElement('details');
- const sum=document.createElement('summary');sum.textContent=`내 AI 답변 ${l.length}개`;
- det.append(sum);
- l.slice().sort((x,y)=>x.a-y.a||x.t-y.t).forEach(n=>det.append(noteEl(c.ref,n,()=>{refreshMine(i);if(pop.classList.contains('show')&&lastSel)lastSel=''})));
- wrap.append(det);
+ const b=document.createElement('button');b.type='button';b.className='minebtn';
+ b.textContent=`내 AI 답변 ${l.length}개 보기`;
+ b.onclick=()=>openMine(i);
+ wrap.append(b);
+}
+// 카드의 저장한 답변을 팝업으로 보여 준다(스크롤 없이).
+function openMine(i){
+ const c=cards[i];const dlg=$('minedlg');if(!c||!dlg)return;
+ $('mine-h').textContent=c.ref+' · 내 AI 답변';
+ const box=$('mine-l');box.innerHTML='';
+ const l=notesFor(c.ref);
+ if(!l.length){box.innerHTML='<p class="hint">저장한 답변이 없어요.</p>'}
+ l.slice().sort((x,y)=>x.a-y.a||x.t-y.t).forEach(n=>box.append(noteEl(c.ref,n,()=>{refreshMine(i);openMine(i)})));
+ if(!dlg.open)dlg.showModal();
 }
 
 // ── 화면 ─────────────────────────────────────────
@@ -371,7 +380,7 @@ document.addEventListener('mouseup',()=>setTimeout(checkSel,10));
 document.addEventListener('touchend',()=>setTimeout(checkSel,400));
 document.addEventListener('selectionchange',()=>{clearTimeout(window.__st);window.__st=setTimeout(checkSel,700)});
 $('px').onclick=()=>{pop.classList.remove('show');lastSel='';if(ss)ss.cancel()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('add').open&&!$('vocab').open)$('px').click()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('add').open&&!$('vocab').open&&!$('minedlg').open)$('px').click()});
 $('stop').addEventListener('click',()=>{if(ss)ss.cancel();clear()});
 
 // ── 주제 전환·삭제·구약/신약 구분 ────────────────────
