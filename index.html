@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>수고하며 사는 이유 · Companion(동행)</title>
+<meta name="description" content="성경에서 일하고 수고하며 살아가는 이유를 말하는 열두 구절. 영어(WEB)와 한글(개역한글)을 나란히 보고, 문장과 단어를 눌러 들어 보는 영어 성경 학습 카드.">
+<meta name="theme-color" content="#2f5d3a">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Companion">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header><div class="wrap">
+<h1>수고하며 사는 이유</h1>
+<p>신구약에서 고른 열두 구절. ▶를 누르면 문장을, 단어를 누르면 그 단어를 읽어 주고 발음과 뜻을 보여 줘요. 여러 단어를 드래그하면 문법 설명 자리가 열려요(준비 중).</p>
+</div></header>
+<div class="bar"><div class="wrap">
+<label>음성 <select id="voice"></select></label>
+<label>속도 <input id="rate" type="range" min="0.6" max="1.2" step="0.05" value="0.9"></label>
+<button id="stop" type="button">멈춤</button>
+<span id="note"></span>
+</div></div>
+<main><div class="wrap" id="list"></div></main>
+<div id="pop" role="dialog" aria-live="polite"><button class="x" id="px" type="button" aria-label="닫기">×</button><div id="pc"></div></div>
+<footer><div class="wrap">영어: World English Bible(공개 저작물) · 한글: 개역한글 · Companion(동행)</div></footer>
+<script src="./data.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
