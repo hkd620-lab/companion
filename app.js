@@ -120,6 +120,7 @@ function refreshMine(i){
  const c=cards[i];const wrap=list.querySelector(`.mine[data-i="${i}"]`);
  if(!c||!wrap)return;
  const l=notesFor(c.ref);wrap.innerHTML='';
+ const tb=list.querySelector(`.vtile[data-i="${i}"] .tb`);if(tb)tb.textContent=l.length?`내 AI 답변 ${l.length}`:'';
  if(!l.length)return;
  const b=document.createElement('button');b.type='button';b.className='minebtn';
  b.textContent=`내 AI 답변 ${l.length}개 보기`;
@@ -160,14 +161,13 @@ function builtinCards(){
 }
 function render(){
  const vis=cards.map((c,i)=>[c,i]).filter(([c])=>filter==='all'||c.t===filter);
- const card=([c,i])=>`<article><div class="ref">${esc(c.ref)}</div>${c.en?`<button class="play" type="button" data-i="${i}">▶ 문장 듣기</button><p class="en" data-i="${i}">${words(c.en)}</p>`:'<p class="en none">영어 본문은 이 구절에서 표시하지 않아요. (영어 번역본과 절 번호가 달라요)</p>'}<p class="ko">${esc(c.ko)}</p>${c.why?`<p class="why">${c.custom?'<b>내 AI의 설명 </b>':''}${esc(c.why)}</p>`:''}<div class="mine" data-i="${i}"></div></article>`;
- let html='';
- if(curBuiltin){
-  const seen=[];vis.forEach(v=>{if(!seen.includes(v[0].group))seen.push(v[0].group)});
-  html=seen.map(g=>`<section><h2>${esc(g)}</h2>${vis.filter(v=>v[0].group===g).map(card).join('')}</section>`).join('');
- }else{
-  html=[['ot','구약'],['nt','신약']].map(([t,n])=>{const v=vis.filter(x=>x[0].t===t);return v.length?`<section><h2>${n}</h2>${v.map(card).join('')}</section>`:''}).join('');
- }
+ const card=([c,i])=>`<article data-ai="${i}"><div class="ref">${esc(c.ref)}</div>${c.en?`<button class="play" type="button" data-i="${i}">▶ 문장 듣기</button><p class="en" data-i="${i}">${words(c.en)}</p>`:'<p class="en none">영어 본문은 이 구절에서 표시하지 않아요. (영어 번역본과 절 번호가 달라요)</p>'}<p class="ko">${esc(c.ko)}</p>${c.why?`<p class="why">${c.custom?'<b>내 AI의 설명 </b>':''}${esc(c.why)}</p>`:''}<div class="mine" data-i="${i}"></div></article>`;
+ const tile=([c,i])=>`<button type="button" class="vtile" data-i="${i}" aria-label="${esc(c.ref)} 자세히 보기"><span class="tr">${esc(c.ref)}</span><span class="te">${esc(c.en||c.ko)}</span><span class="tk">${c.en?esc(c.ko):''}</span><span class="tb"></span></button>`;
+ const secs=curBuiltin
+  ?(()=>{const seen=[];vis.forEach(v=>{if(!seen.includes(v[0].group))seen.push(v[0].group)});return seen.map(g=>[g,vis.filter(v=>v[0].group===g)])})()
+  :[['ot','구약'],['nt','신약']].map(([t,n])=>[n,vis.filter(x=>x[0].t===t)]).filter(x=>x[1].length);
+ let html=secs.map(([g,v])=>`<section><h2>${esc(g)}</h2><div class="tiles">${v.map(tile).join('')}</div></section>`).join('');
+ if(html)html+=`<div id="cardstore" hidden>${vis.map(card).join('')}</div><div id="cardpop" hidden role="dialog" aria-modal="true" aria-label="구절 자세히 보기"><div class="cp-panel"><button type="button" class="cp-x" id="cpx" aria-label="닫기">×</button><div id="cpbody"></div></div></div>`;
  list.innerHTML=html||'<p class="empty">이 구분에는 구절이 없어요.</p>';
  vis.forEach(([,i])=>refreshMine(i));
  const n={ot:cards.filter(c=>c.t==='ot').length,nt:cards.filter(c=>c.t==='nt').length};
@@ -471,7 +471,22 @@ const one=lo===hi;
  drawList();
 }
 
+function openCard(i){
+ const cp=$('cardpop'),store=$('cardstore');if(!cp||!store)return;
+ closeCard(true);
+ const art=store.querySelector(`article[data-ai="${i}"]`);if(!art)return;
+ $('cpbody').append(art);cp.hidden=false;cp.scrollTop=0;
+ const panel=cp.querySelector('.cp-panel');if(panel)panel.scrollTop=0;
+}
+function closeCard(keepPop){
+ const cp=$('cardpop'),store=$('cardstore');if(!cp||!store)return;
+ const body=$('cpbody');[...body.children].forEach(a=>store.append(a));
+ cp.hidden=true;
+ if(!keepPop){pop.classList.remove('show');lastSel='';if(ss)ss.cancel()}
+}
 list.addEventListener('click',e=>{
+ const tl=e.target.closest('.vtile');if(tl){openCard(+tl.dataset.i);return}
+ if(e.target.id==='cardpop'||e.target.closest('#cpx')){closeCard();return}
  const b=e.target.closest('.play');
  if(b){say(cards[b.dataset.i].en,list.querySelector(`.en[data-i="${b.dataset.i}"]`));return}
  const w=e.target.closest('.w');
@@ -501,7 +516,7 @@ document.addEventListener('mouseup',()=>{mdown=false},true);
 window.addEventListener('blur',()=>{mdown=false});
 document.addEventListener('selectionchange',()=>{clearTimeout(window.__st);if(mdown)return;window.__st=setTimeout(checkSel,700)});
 $('px').onclick=()=>{pop.classList.remove('show');lastSel='';if(ss)ss.cancel()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('add').open&&!$('vocab').open&&!$('minedlg').open&&!$('howdlg').open&&!$('vpop').open)$('px').click()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('cardpop')&&!$('cardpop').hidden&&!pop.classList.contains('show')&&!$('add').open&&!$('vocab').open&&!$('minedlg').open&&!$('howdlg').open&&!$('vpop').open){closeCard();return}if(e.key==='Escape'&&!$('add').open&&!$('vocab').open&&!$('minedlg').open&&!$('howdlg').open&&!$('vpop').open)$('px').click()});
 $('stop').addEventListener('click',()=>{if(ss)ss.cancel();clear()});
 
 // ── 주제 전환·삭제·구약/신약 구분 ────────────────────
@@ -533,9 +548,7 @@ async function gotoCard(key){
  if(id!==topic.id)await showTopic(id);
  else if(filter!=='all'){filter='all';render()}
  const idx=cards.findIndex(c=>c.ref===key);
- const host=list.querySelector(`.mine[data-i="${idx}"]`);
- const art=host&&host.closest('article');
- if(art){art.scrollIntoView({block:'center'});art.classList.add('flash');setTimeout(()=>art.classList.remove('flash'),1800)}
+ if(idx>=0)openCard(idx);
 }
 // 단어장 항목을 누르면 해석을 팝업으로 보여 준다.
 function openVocabPop(ref,n){
