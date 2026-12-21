@@ -271,3 +271,15 @@ dialog#vpop{max-height:calc(100% - 24px)}
 #pop .ask .box textarea:not(.pv):not([readonly]){width:100%;font:inherit;font-size:15px;line-height:1.5;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;resize:vertical}
 #pop .ask .ctxlab{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--soft);margin:2px 0}
 #pop .ask .qchips button{min-height:34px;font-size:13px}
+
+/* AI에게 묻기: 한 단계씩 */
+#pop .stepper{display:flex;gap:4px;list-style:none;margin:8px 0;padding:0}
+#pop .stepper li{flex:1;text-align:center;font-size:12px;padding:6px 2px;border-radius:8px;border:2px solid var(--line);color:var(--soft);line-height:1.3}
+#pop .stepper li i{display:block;font-style:normal;font-weight:700;font-size:14px}
+#pop .stepper li.cur{border-color:var(--wheat);background:var(--wheat);color:#fff;font-weight:700}
+#pop .stepper li.done{border-color:var(--wheat);color:var(--wheat)}
+#pop .stp-nav{display:flex;gap:8px;justify-content:space-between;margin-top:8px}
+#pop .stp-nav button{min-height:44px;font-size:15px}
+#pop .stp-nav .pri{margin-left:auto}
+#pop .sv-done{margin-top:10px;padding:10px 12px;border:2px solid #2c5535;border-radius:12px}
+#pop .sv-ok{margin:0 0 6px;font-weight:700;color:#2c5535}

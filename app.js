@@ -383,9 +383,10 @@ function mineBox(host,phrase,verse,lo,hi){
  const fb=document.createElement('textarea');fb.rows=3;fb.readOnly=true;fb.hidden=true;fb.setAttribute('aria-label','복사할 요청문');
  const ta=document.createElement('textarea');ta.rows=5;ta.maxLength=TMAX;ta.placeholder='AI의 답변을 여기에 붙여넣으세요.';ta.setAttribute('aria-label','내 AI 답변');
  const pb=document.createElement('button');pb.type='button';pb.textContent='복사한 답변 붙여넣기';
- pb.onclick=async()=>{try{const t=await navigator.clipboard.readText();if(t.trim()){ta.value=t;msg.textContent='클립보드의 내용을 붙여넣었어요. 확인하고 저장하세요.'}else msg.textContent='클립보드가 비어 있어요.'}catch(e){msg.textContent='자동으로 붙여넣지 못했어요. 아래 칸에 직접 붙여넣어 주세요.';ta.focus()}};
+ pb.onclick=async()=>{try{const t=await navigator.clipboard.readText();if(t.trim()){ta.value=t;m4.textContent='클립보드의 내용을 붙여넣었어요. 확인하고 저장하세요.'}else m4.textContent='클립보드가 비어 있어요.'}catch(e){m4.textContent='자동으로 붙여넣지 못했어요. 아래 칸에 직접 붙여넣어 주세요.';ta.focus()}};
  const sv=document.createElement('button');sv.type='button';sv.className='pri';sv.textContent='이 구간에 저장';
- const msg=document.createElement('p');msg.className='hint';msg.setAttribute('role','status');
+ const mk=()=>{const m=document.createElement('p');m.className='hint';m.setAttribute('role','status');return m};
+ const m1=mk(),m2=mk(),m3=mk(),m4=mk();
 const one=lo===hi;
  // 열린 질문: 자유롭게 쓴 말을 그대로 요청으로 쓰고, 구절 정보와 짧게 답하라는 규칙만 덧붙인다.
  const QS=one?[
@@ -413,29 +414,59 @@ const one=lo===hi;
  qin.addEventListener('input',upPv);ctxChk.addEventListener('change',upPv);
  setTimeout(upPv,0);
  cp.onclick=async()=>{
-  if(!reqNow()){msg.textContent='먼저 묻고 싶은 것을 위 칸에 써 주세요.';qin.focus();return}
+  if(!reqNow()){m2.textContent='먼저 묻고 싶은 것을 위 칸에 써 주세요.';qin.focus();return}
   const ok=await copyText(reqNow(),fb);
-  msg.textContent=ok?'요청문을 복사했어요. 쓰시는 AI에 붙여넣으세요.':'자동 복사가 안 돼서 위에 띄웠어요. 직접 복사해 주세요.';
+  m2.textContent=ok?'요청문을 복사했어요. 쓰시는 AI에 붙여넣으세요.':'자동 복사가 안 돼서 위에 띄웠어요. 직접 복사해 주세요.';
  };
  // 물어볼 AI를 골라 바로 열기: 요청문을 복사하고 그 AI의 새 창을 연다.
  // 물어볼 AI를 하나 누르면: 요청문 복사 + 그 AI 새 창 열기
  const goAI=a=>{
-  if(!reqNow()){msg.textContent='먼저 묻고 싶은 것을 위 칸에 쓰거나 아래 예시를 눌러 주세요.';qin.focus();return}
+  if(!reqNow()){m3.textContent='먼저 묻고 싶은 것을 위 칸에 쓰거나 아래 예시를 눌러 주세요.';qin.focus();return}
   const u=a.q&&encodeURIComponent(reqNow()).length<1800?a.u+a.q+encodeURIComponent(reqNow()):a.u;
   window.open(u,'_blank','noopener,noreferrer');
-  copyText(reqNow(),fb).then(ok=>{msg.textContent=ok?`요청문을 복사하고 ${a.n}을(를) 열었어요. 입력창이 비어 있으면 붙여넣기(Ctrl/⌘+V) 하세요. 답을 받으면 복사해서 이 창으로 돌아오세요.`:`${a.n}을(를) 열었어요. 위에 띄운 요청문을 복사해 붙여넣으세요.`});
+  copyText(reqNow(),fb).then(ok=>{m3.textContent=ok?`요청문을 복사하고 ${a.n}을(를) 열었어요. 입력창이 비어 있으면 붙여넣기(Ctrl/⌘+V) 하세요. 답을 받으면 복사해서 이 창으로 돌아오세요.`:`${a.n}을(를) 열었어요. 위에 띄운 요청문을 복사해 붙여넣으세요.`});
  };
  const aibtns=document.createElement('div');aibtns.className='aibtns';
  AIS.forEach(a=>{const b=document.createElement('button');b.type='button';b.textContent=a.n;b.onclick=()=>goAI(a);aibtns.append(b)});
  const arow=document.createElement('div');arow.className='airow';arow.append(ctxLab);
  sv.onclick=()=>{
-  if(!ta.value.trim()){msg.textContent='저장할 답변을 붙여넣어 주세요.';ta.focus();return}
+  if(!ta.value.trim()){m4.textContent='저장할 답변을 붙여넣어 주세요.';ta.focus();return}
   const r=addNote(key,{a:lo,b:hi,phrase,text:ta.value});
-  msg.textContent={ok:'저장했어요. 카드 아래 ‘내 AI 답변’에서도 다시 볼 수 있어요.',dup:'같은 구간에 같은 답변이 이미 저장되어 있어요.',full:'이 구절에는 더 저장할 수 없어요(최대 50개). 안 쓰는 답변을 지워 주세요.',fail:'저장하지 못했어요. 이 브라우저에서 저장이 막혀 있을 수 있어요.'}[r];
-  if(r==='ok'){ta.value='';drawList();refreshMine(verse)}
+  m4.textContent={ok:'저장했어요. 카드 아래 ‘내 AI 답변’에서도 다시 볼 수 있어요.',dup:'같은 구간에 같은 답변이 이미 저장되어 있어요.',full:'이 구절에는 더 저장할 수 없어요(최대 50개). 안 쓰는 답변을 지워 주세요.',fail:'저장하지 못했어요. 이 브라우저에서 저장이 막혀 있을 수 있어요.'}[r];
+  if(r==='ok'){ta.value='';drawList();refreshMine(verse);done.hidden=false;m4.textContent=''}
  };
  const box=(n,t,...kids)=>{const d=document.createElement('div');d.className='box';const hh=document.createElement('p');hh.className='bh';const i=document.createElement('i');i.textContent=n;hh.append(i,' '+t);d.append(hh,...kids);return d};
- det.append(p,box('①','묻고 싶은 것을 자유롭게 쓰기',qin,chips,arow),box('②','만들어진 요청문 확인, 물어볼 AI 누르기',pv,aibtns,cp,fb),box('③','받은 답을 붙여넣고 저장',pb,ta,sv),msg);
+ const done=document.createElement('div');done.className='sv-done';done.hidden=true;
+ const dmsg=document.createElement('p');dmsg.className='sv-ok';dmsg.textContent='✓ 저장했어요';
+ const dchk=document.createElement('button');dchk.type='button';dchk.className='pri';dchk.textContent='저장한 답 확인하기';
+ dchk.onclick=()=>openVocabPop(key,{a:lo,b:hi,phrase});
+ const dnew=document.createElement('button');dnew.type='button';dnew.textContent='새 질문 하기';
+ const drow=document.createElement('div');drow.className='arow';drow.append(dchk,dnew);done.append(dmsg,drow);
+ const ins=t=>{const q=document.createElement('p');q.className='hint';q.textContent=t;return q};
+ const STEPS=[
+  ['질문 쓰기',box('①','내 질문 쓰기 (자유롭게)',qin,chips,arow,m1)],
+  ['요청문 확인',box('②','요청문이 만들어졌어요. 확인하고 복사',pv,cp,fb,m2)],
+  ['AI에서 묻기',box('③','AI에서 물어보기',ins('아래 AI를 누르면 요청문이 자동으로 복사되고 그 AI가 새 창으로 열려요. 그 창의 입력창에 붙여넣고(⌘/Ctrl+V) 엔터(보내기)를 누르세요. 답이 나오면 그 답을 복사하세요.'),aibtns,m3)],
+  ['답 저장·확인',box('④','AI의 답을 앱에 저장하고 확인',ins('답을 복사해서 이 창으로 돌아오세요. ‘복사한 답변 붙여넣기’를 누르면 아래 칸에 들어가요. 내용을 확인하고 저장하세요.'),pb,ta,sv,m4,done)]
+ ];
+ const stepper=document.createElement('ol');stepper.className='stepper';
+ STEPS.forEach(([t],k)=>{const li=document.createElement('li');const n=document.createElement('i');n.textContent=k+1;li.append(n,' '+t);stepper.append(li)});
+ const panels=STEPS.map(([,bx],k)=>{
+  const pn=document.createElement('div');pn.className='stp-panel';pn.hidden=true;
+  const nav=document.createElement('div');nav.className='stp-nav';
+  if(k>0){const pr=document.createElement('button');pr.type='button';pr.textContent='◀ 이전';pr.onclick=()=>showStep(k-1);nav.append(pr)}
+  if(k<STEPS.length-1){const nx=document.createElement('button');nx.type='button';nx.className='pri';nx.textContent=k===2?'답을 복사했어요 ▶':'다음 ▶';
+   nx.onclick=()=>{if(k===0&&!reqNow()){m1.textContent='묻고 싶은 것을 먼저 써 주세요. 아래 예시 버튼을 눌러도 돼요.';qin.focus();return}showStep(k+1)};nav.append(nx)}
+  pn.append(bx,nav);return pn;
+ });
+ function showStep(k){
+  panels.forEach((pn,i)=>{pn.hidden=i!==k});
+  [...stepper.children].forEach((li,i)=>{li.className=i<k?'done':i===k?'cur':''});
+  if(k===1)upPv();
+ }
+ dnew.onclick=()=>{qin.value='';ta.value='';m1.textContent='';m2.textContent='';m3.textContent='';m4.textContent='';done.hidden=true;upPv();showStep(0);qin.focus()};
+ det.append(stepper,...panels);
+ showStep(0);
  host.append(head,listEl,det);
  drawList();
 }
