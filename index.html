@@ -38,33 +38,41 @@
 <dialog id="add" aria-labelledby="add-h">
 <form method="dialog" class="dh"><h2 id="add-h">주제 추가</h2><button class="x" aria-label="닫기">×</button></form>
 <div id="s1">
- <label for="at-q">어떤 주제의 구절을 보고 싶으세요?</label>
+ <p class="stp">단계 1 / 3 · 주제 정하기</p>
+ <div class="box"><label for="at-q">어떤 주제의 구절을 보고 싶으세요?</label>
  <input id="at-q" type="text" maxlength="80" placeholder="예) 복음이 무엇인지 알려주는 성경구절" autocomplete="off">
  <p class="hint" id="at-hint"></p>
  <div id="at-chips" class="chips"></div>
+ </div>
+ <div class="box"><p class="bh"><i>또는</i> 목록에 없는 주제는 내 AI에게</p>
  <div class="arow"><button id="at-ai" type="button">내 AI에게 물어서 찾기</button></div>
- <p class="hint">목록에 없는 주제나 문장으로 적은 주제는 쓰시는 AI(ChatGPT, Gemini 등)에게 물어서 찾을 수 있어요. 이 앱은 AI와 직접 연결하지 않고, 답변에 적힌 구절이 실제로 있는지 본문과 대조해 확인해요.</p>
+ <p class="hint">목록에 없는 주제나 문장으로 적은 주제는 쓰시는 AI(ChatGPT, Gemini 등)에게 물어서 찾을 수 있어요. 이 앱은 AI와 직접 연결하지 않고, 답변에 적힌 구절이 실제로 있는지 본문과 대조해 확인해요.</p></div>
 </div>
 <div id="s2" hidden>
- <p class="hint">1) 요청문을 복사해 쓰시는 AI에 붙여넣고, 2) 받은 답변을 아래에 붙여넣으세요.</p>
+ <p class="stp">단계 2 / 3 · 내 AI에게 물어서 답 받기</p>
+ <div class="box"><p class="bh"><i>①</i> 받고 싶은 구절 고르기</p>
  <fieldset class="tt"><legend>받고 싶은 구절</legend>
   <label><input type="checkbox" id="at-ot" checked> 구약</label>
   <label><input type="checkbox" id="at-nt" checked> 신약</label>
   <label>각각 <select id="at-n"><option>3</option><option selected>4</option><option>6</option></select>개</label>
- </fieldset>
- <label for="at-prompt">요청문</label>
- <textarea id="at-prompt" rows="6" readonly></textarea>
- <div class="arow"><button id="at-copy" type="button">요청문 복사</button>
- <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT 열기</a>
- <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer">Gemini 열기</a></div>
- <label for="at-answer">AI 답변 붙여넣기</label>
- <textarea id="at-answer" rows="6" maxlength="20000" placeholder="AI가 준 답변을 여기에 붙여넣으세요."></textarea>
+ </fieldset></div>
+ <div class="box"><p class="bh"><i>②</i> 요청문을 복사해 AI에 붙여넣기</p>
+ <textarea id="at-prompt" rows="6" readonly aria-label="요청문"></textarea>
+ <div class="arow"><button id="at-copy" type="button">요청문 복사</button></div>
+ <div class="aibtns"><a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT 열기</a>
+ <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Gemini 열기</a>
+ <a href="https://grok.com/" target="_blank" rel="noopener noreferrer">Grok 열기</a>
+ <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Claude 열기</a>
+ <a href="https://ai4all.kakao.com/" target="_blank" rel="noopener noreferrer">톡톡박사 열기</a></div></div>
+ <div class="box"><p class="bh"><i>③</i> 받은 답변을 붙여넣고 검사</p>
+ <textarea id="at-answer" rows="6" maxlength="20000" placeholder="AI가 준 답변을 여기에 붙여넣으세요." aria-label="AI 답변 붙여넣기"></textarea>
  <div class="arow"><button id="at-check" type="button" class="pri">답변 검사하기</button><button id="at-back2" type="button">뒤로</button></div>
- <p class="hint" id="at-msg" role="status"></p>
+ <p class="hint" id="at-msg" role="status"></p></div>
 </div>
 <div id="s3" hidden>
- <label for="at-name">주제 이름</label>
- <input id="at-name" type="text" maxlength="40">
+ <p class="stp">단계 3 / 3 · 저장할 구절 고르기</p>
+ <div class="box"><label for="at-name">주제 이름</label>
+ <input id="at-name" type="text" maxlength="40"></div>
  <div id="at-groups"></div>
  <div id="at-rej"></div>
  <p class="hint" id="at-msg3" role="status"></p>

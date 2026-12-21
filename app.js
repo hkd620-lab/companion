@@ -258,8 +258,8 @@ function showWord(w,i,wk){
  if(e)mn.textContent=e[1];
  else{
   mn.textContent='이 앱의 사전에 없는 단어예요. ';
-  const a=document.createElement('a');a.href='https://en.dict.naver.com/#/search?query='+encodeURIComponent(kk.replace(/’/g,"'"));
-  a.target='_blank';a.rel='noopener noreferrer';a.textContent='네이버 사전에서 찾기';mn.append(a);
+  const a=document.createElement('button');a.type='button';a.className='askai';a.textContent='내 AI에게 묻기';
+  a.onclick=()=>{const d=pc.querySelector('.ask');if(d){d.open=true;d.scrollIntoView({block:'center',behavior:'smooth'})}};mn.append(a);
  }
  const cx=pc.querySelector('.ctx');
  if(ctx){const b=document.createElement('b');b.textContent=ai?'이 구절에서 (내 AI의 해설) ':'이 구절에서 ';cx.append(b,ctx)}else cx.remove();
@@ -342,7 +342,7 @@ function mineBox(host,phrase,verse,lo,hi){
  }
  const det=document.createElement('details');det.className='ask';
  const sum=document.createElement('summary');sum.textContent='내 AI에게 물어서 저장하기';det.append(sum);
- const p=document.createElement('p');p.className='hint';p.textContent='요청문을 복사해 쓰시는 AI(ChatGPT, Gemini 등)에 붙여넣고, 받은 답변을 아래에 붙여넣어 저장하세요. 같은 구간에 여러 개를 저장해도 서로 덮어쓰지 않아요.';
+ const p=document.createElement('p');p.className='hint';p.textContent='질문 종류를 고르고 물어볼 AI를 누르면 요청문이 복사되고 그 AI가 열려요. 받은 답을 복사해 돌아와 붙여넣고 저장하세요. 같은 구간에 여러 개를 저장해도 서로 덮어쓰지 않아요.';
  const cp=document.createElement('button');cp.type='button';cp.textContent='요청문 복사';
  const fb=document.createElement('textarea');fb.rows=3;fb.readOnly=true;fb.hidden=true;fb.setAttribute('aria-label','복사할 요청문');
  const ta=document.createElement('textarea');ta.rows=5;ta.maxLength=TMAX;ta.placeholder='AI의 답변을 여기에 붙여넣으세요.';ta.setAttribute('aria-label','내 AI 답변');
@@ -362,24 +362,23 @@ function mineBox(host,phrase,verse,lo,hi){
   msg.textContent=ok?'요청문을 복사했어요. 쓰시는 AI에 붙여넣으세요.':'자동 복사가 안 돼서 위에 띄웠어요. 직접 복사해 주세요.';
  };
  // 물어볼 AI를 골라 바로 열기: 요청문을 복사하고 그 AI의 새 창을 연다.
- const sel=document.createElement('select');sel.setAttribute('aria-label','물어볼 AI 고르기');
- AIS.forEach((a,k)=>{const o=document.createElement('option');o.value=k;o.textContent=a.n;sel.append(o)});
- try{const sv0=localStorage.getItem(AIKEY);if(sv0!==null&&AIS[+sv0])sel.value=sv0}catch(e){}
- const go=document.createElement('button');go.type='button';go.textContent='복사하고 열기';
- go.onclick=()=>{
-  const a=AIS[+sel.value];try{localStorage.setItem(AIKEY,sel.value)}catch(e){}
+ // 물어볼 AI를 하나 누르면: 요청문 복사 + 그 AI 새 창 열기
+ const goAI=a=>{
   const u=a.q&&encodeURIComponent(reqNow()).length<1800?a.u+a.q+encodeURIComponent(reqNow()):a.u;
   window.open(u,'_blank','noopener,noreferrer');
-  copyText(reqNow(),fb).then(ok=>{msg.textContent=ok?`요청문을 복사하고 ${a.n}을(를) 열었어요. 입력창이 비어 있으면 붙여넣기(Ctrl/⌘+V) 하세요. 로그인이 필요할 수 있어요.`:`${a.n}을(를) 열었어요. 위에 띄운 요청문을 복사해 붙여넣으세요.`});
+  copyText(reqNow(),fb).then(ok=>{msg.textContent=ok?`요청문을 복사하고 ${a.n}을(를) 열었어요. 입력창이 비어 있으면 붙여넣기(Ctrl/⌘+V) 하세요. 답을 받으면 복사해서 이 창으로 돌아오세요.`:`${a.n}을(를) 열었어요. 위에 띄운 요청문을 복사해 붙여넣으세요.`});
  };
- const arow=document.createElement('div');arow.className='airow';arow.append(qsel,sel,go);
+ const aibtns=document.createElement('div');aibtns.className='aibtns';
+ AIS.forEach(a=>{const b=document.createElement('button');b.type='button';b.textContent=a.n;b.onclick=()=>goAI(a);aibtns.append(b)});
+ const arow=document.createElement('div');arow.className='airow';arow.append(qsel);
  sv.onclick=()=>{
   if(!ta.value.trim()){msg.textContent='저장할 답변을 붙여넣어 주세요.';ta.focus();return}
   const r=addNote(key,{a:lo,b:hi,phrase,text:ta.value});
   msg.textContent={ok:'저장했어요. 카드 아래 ‘내 AI 답변’에서도 다시 볼 수 있어요.',dup:'같은 구간에 같은 답변이 이미 저장되어 있어요.',full:'이 구절에는 더 저장할 수 없어요(최대 50개). 안 쓰는 답변을 지워 주세요.',fail:'저장하지 못했어요. 이 브라우저에서 저장이 막혀 있을 수 있어요.'}[r];
   if(r==='ok'){ta.value='';drawList();refreshMine(verse)}
  };
- det.append(p,arow,cp,fb,pb,ta,sv,msg);
+ const box=(n,t,...kids)=>{const d=document.createElement('div');d.className='box';const hh=document.createElement('p');hh.className='bh';const i=document.createElement('i');i.textContent=n;hh.append(i,' '+t);d.append(hh,...kids);return d};
+ det.append(p,box('①','질문 종류 고르기',arow),box('②','물어볼 AI를 누르면 요청문이 복사되고 열려요',aibtns,cp,fb),box('③','받은 답을 붙여넣고 저장',pb,ta,sv),msg);
  host.append(head,listEl,det);
  drawList();
 }
