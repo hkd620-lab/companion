@@ -396,7 +396,15 @@ function mineBox(host,phrase,verse,lo,hi){
  ];
  const qsel=document.createElement('select');qsel.setAttribute('aria-label','질문 종류');
  QS.forEach((q,k)=>{const o=document.createElement('option');o.value=k;o.textContent=q.n;qsel.append(o)});
- const reqNow=()=>QS[+qsel.value].f();
+ // 직접 쓴 질문이 있으면 그것으로, 없으면 고른 질문 종류로 요청문을 만든다.
+ const qin=document.createElement('input');qin.type='text';qin.maxLength=200;qin.setAttribute('aria-label','내가 묻고 싶은 것 직접 쓰기');
+ qin.placeholder=one?`예) ${phrase}의 용법을 쓴 다른 예문 5개`:`예) ${phrase}와 같은 구조의 다른 예문 5개`;
+ const pv=document.createElement('textarea');pv.rows=5;pv.readOnly=true;pv.setAttribute('aria-label','만들어진 요청문 미리보기');pv.className='pv';
+ const custom=()=>{const u=qin.value.trim();return `영어 성경(World English Bible)을 공부하고 있어요.\n기준 구절: ${c.ref}\n${c.en}\n대상 표현: ‘${phrase}’\n\n요청: ${u}\n\n답변 규칙: 한국어로, 요청한 것만 짧게 답해 주세요. 인사말, 서론, 결론, 반복 설명은 쓰지 마세요. 예문을 요청했다면 영어 문장과 한국어 번역 한 줄씩만 쓰세요.`};
+ const reqNow=()=>qin.value.trim()?custom():QS[+qsel.value].f();
+ const upPv=()=>{pv.value=reqNow();qsel.disabled=!!qin.value.trim()};
+ qin.addEventListener('input',upPv);qsel.addEventListener('change',upPv);
+ setTimeout(upPv,0);
  cp.onclick=async()=>{
   const ok=await copyText(reqNow(),fb);
   msg.textContent=ok?'요청문을 복사했어요. 쓰시는 AI에 붙여넣으세요.':'자동 복사가 안 돼서 위에 띄웠어요. 직접 복사해 주세요.';
@@ -418,7 +426,7 @@ function mineBox(host,phrase,verse,lo,hi){
   if(r==='ok'){ta.value='';drawList();refreshMine(verse)}
  };
  const box=(n,t,...kids)=>{const d=document.createElement('div');d.className='box';const hh=document.createElement('p');hh.className='bh';const i=document.createElement('i');i.textContent=n;hh.append(i,' '+t);d.append(hh,...kids);return d};
- det.append(p,box('①','질문 종류 고르기',arow),box('②','물어볼 AI를 누르면 요청문이 복사되고 열려요',aibtns,cp,fb),box('③','받은 답을 붙여넣고 저장',pb,ta,sv),msg);
+ det.append(p,box('①','묻고 싶은 것 정하기 (고르거나 직접 쓰기)',arow,qin),box('②','만들어진 요청문 확인, 물어볼 AI 누르기',pv,aibtns,cp,fb),box('③','받은 답을 붙여넣고 저장',pb,ta,sv),msg);
  host.append(head,listEl,det);
  drawList();
 }
