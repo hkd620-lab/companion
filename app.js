@@ -386,39 +386,48 @@ function mineBox(host,phrase,verse,lo,hi){
  pb.onclick=async()=>{try{const t=await navigator.clipboard.readText();if(t.trim()){ta.value=t;msg.textContent='클립보드의 내용을 붙여넣었어요. 확인하고 저장하세요.'}else msg.textContent='클립보드가 비어 있어요.'}catch(e){msg.textContent='자동으로 붙여넣지 못했어요. 아래 칸에 직접 붙여넣어 주세요.';ta.focus()}};
  const sv=document.createElement('button');sv.type='button';sv.className='pri';sv.textContent='이 구간에 저장';
  const msg=document.createElement('p');msg.className='hint';msg.setAttribute('role','status');
- const one=lo===hi;
+const one=lo===hi;
+ // 열린 질문: 자유롭게 쓴 말을 그대로 요청으로 쓰고, 구절 정보와 짧게 답하라는 규칙만 덧붙인다.
  const QS=one?[
-  {n:'발음과 뜻(요약)',f:()=>`영어 단어 ‘${phrase}’에 대해 아래 형식으로만, 사실만 짧게 답해 주세요. 인사말, 서론, 예문, 부연 설명은 쓰지 마세요.\n발음: (IPA)\n한국어 유사발음: (한글로 표기)\n뜻: (한국어, 한 줄)\n이 구절에서의 뜻: (한국어, 한 줄)\n\n${c.ref}\n${c.en}`},
-  {n:'예시 문장 3개',f:()=>`영어 단어 ‘${phrase}’를 쓴 쉬운 영어 예시 문장 3개를 만들어 주세요. 각 문장 아래에 한국어 번역 한 줄만 붙이고, 다른 설명은 쓰지 마세요.\n\n${c.ref}\n${c.en}`}
+  ['발음과 뜻',`‘${phrase}’의 발음(IPA), 한국어 유사발음, 이 구절에서의 뜻을 알려줘`],
+  ['예문 3개',`‘${phrase}’를 쓴 쉬운 영어 예문 3개와 한국어 번역`],
+  ['어원·쓰임',`‘${phrase}’의 쓰임과 자주 같이 쓰는 표현`]
  ]:[
-  {n:'뜻과 문법(요약)',f:()=>`다음 영어 성경(World English Bible) 구절에서 ‘${phrase}’ 부분의 뜻과 문법을 한국어로 3줄 이내로, 사실만 간결하게 답해 주세요. 인사말, 서론, 반복, 부연 설명은 쓰지 마세요. 아래 형식으로 답하세요.\n뜻: \n문법: \n\n${c.ref}\n${c.en}`},
-  {n:'예시 문장 5개',f:()=>`영어 성경 구절(World English Bible)에 나온 표현 ‘${phrase}’를 써서 쉬운 영어 예시 문장 5개를 만들어 주세요. 각 문장 아래에 한국어 번역 한 줄만 붙이고, 다른 설명은 쓰지 마세요.\n\n${c.ref}\n${c.en}`}
+  ['뜻과 문법',`‘${phrase}’의 뜻과 문법을 알려줘`],
+  ['예문 5개',`‘${phrase}’와 같은 표현·문법을 쓴 쉬운 영어 예문 5개와 한국어 번역`],
+  ['쉽게 풀기',`이 구절에서 ‘${phrase}’가 무슨 뜻인지 쉬운 말로 풀어줘`]
  ];
- const qsel=document.createElement('select');qsel.setAttribute('aria-label','질문 종류');
- QS.forEach((q,k)=>{const o=document.createElement('option');o.value=k;o.textContent=q.n;qsel.append(o)});
- // 직접 쓴 질문이 있으면 그것으로, 없으면 고른 질문 종류로 요청문을 만든다.
- const qin=document.createElement('input');qin.type='text';qin.maxLength=200;qin.setAttribute('aria-label','내가 묻고 싶은 것 직접 쓰기');
- qin.placeholder=one?`예) ${phrase}의 용법을 쓴 다른 예문 5개`:`예) ${phrase}와 같은 구조의 다른 예문 5개`;
+ const qin=document.createElement('textarea');qin.rows=3;qin.maxLength=600;qin.setAttribute('aria-label','묻고 싶은 것 자유롭게 쓰기');
+ qin.placeholder=`궁금한 것을 편하게 쓰세요. 예) ${phrase}의 용법을 쓴 다른 예문 5개 / 이 표현은 왜 이렇게 써? / 비슷한 표현과 차이는?`;
+ const chips=document.createElement('div');chips.className='aibtns qchips';
+ QS.forEach(([n,t])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>{qin.value=t;upPv();qin.focus()};chips.append(b)});
+ const ctxChk=document.createElement('input');ctxChk.type='checkbox';ctxChk.checked=true;ctxChk.id='ctxchk';
+ const ctxLab=document.createElement('label');ctxLab.className='ctxlab';ctxLab.htmlFor='ctxchk';ctxLab.append(ctxChk,' 구절과 선택한 표현도 함께 보내기');
  const pv=document.createElement('textarea');pv.rows=5;pv.readOnly=true;pv.setAttribute('aria-label','만들어진 요청문 미리보기');pv.className='pv';
- const custom=()=>{const u=qin.value.trim();return `영어 성경(World English Bible)을 공부하고 있어요.\n기준 구절: ${c.ref}\n${c.en}\n대상 표현: ‘${phrase}’\n\n요청: ${u}\n\n답변 규칙: 한국어로, 요청한 것만 짧게 답해 주세요. 인사말, 서론, 결론, 반복 설명은 쓰지 마세요. 예문을 요청했다면 영어 문장과 한국어 번역 한 줄씩만 쓰세요.`};
- const reqNow=()=>qin.value.trim()?custom():QS[+qsel.value].f();
- const upPv=()=>{pv.value=reqNow();qsel.disabled=!!qin.value.trim()};
- qin.addEventListener('input',upPv);qsel.addEventListener('change',upPv);
+ const reqNow=()=>{
+  const u=qin.value.trim();if(!u)return '';
+  const head=ctxChk.checked?`영어 성경(World English Bible)을 공부하고 있어요.\n기준 구절: ${c.ref}\n${c.en}\n선택한 표현: ‘${phrase}’\n\n`:'';
+  return `${head}질문: ${u}\n\n답변 규칙: 한국어로, 질문에 필요한 내용만 짧게 답해 주세요. 인사말, 서론, 결론, 반복 설명은 쓰지 마세요. 길게 설명해 달라고 한 경우에는 그에 맞게 답해 주세요.`;
+ };
+ const upPv=()=>{pv.value=reqNow()||'(위 칸에 질문을 쓰면 여기에 AI에게 보낼 요청문이 만들어져요)'};
+ qin.addEventListener('input',upPv);ctxChk.addEventListener('change',upPv);
  setTimeout(upPv,0);
  cp.onclick=async()=>{
+  if(!reqNow()){msg.textContent='먼저 묻고 싶은 것을 위 칸에 써 주세요.';qin.focus();return}
   const ok=await copyText(reqNow(),fb);
   msg.textContent=ok?'요청문을 복사했어요. 쓰시는 AI에 붙여넣으세요.':'자동 복사가 안 돼서 위에 띄웠어요. 직접 복사해 주세요.';
  };
  // 물어볼 AI를 골라 바로 열기: 요청문을 복사하고 그 AI의 새 창을 연다.
  // 물어볼 AI를 하나 누르면: 요청문 복사 + 그 AI 새 창 열기
  const goAI=a=>{
+  if(!reqNow()){msg.textContent='먼저 묻고 싶은 것을 위 칸에 쓰거나 아래 예시를 눌러 주세요.';qin.focus();return}
   const u=a.q&&encodeURIComponent(reqNow()).length<1800?a.u+a.q+encodeURIComponent(reqNow()):a.u;
   window.open(u,'_blank','noopener,noreferrer');
   copyText(reqNow(),fb).then(ok=>{msg.textContent=ok?`요청문을 복사하고 ${a.n}을(를) 열었어요. 입력창이 비어 있으면 붙여넣기(Ctrl/⌘+V) 하세요. 답을 받으면 복사해서 이 창으로 돌아오세요.`:`${a.n}을(를) 열었어요. 위에 띄운 요청문을 복사해 붙여넣으세요.`});
  };
  const aibtns=document.createElement('div');aibtns.className='aibtns';
  AIS.forEach(a=>{const b=document.createElement('button');b.type='button';b.textContent=a.n;b.onclick=()=>goAI(a);aibtns.append(b)});
- const arow=document.createElement('div');arow.className='airow';arow.append(qsel);
+ const arow=document.createElement('div');arow.className='airow';arow.append(ctxLab);
  sv.onclick=()=>{
   if(!ta.value.trim()){msg.textContent='저장할 답변을 붙여넣어 주세요.';ta.focus();return}
   const r=addNote(key,{a:lo,b:hi,phrase,text:ta.value});
@@ -426,7 +435,7 @@ function mineBox(host,phrase,verse,lo,hi){
   if(r==='ok'){ta.value='';drawList();refreshMine(verse)}
  };
  const box=(n,t,...kids)=>{const d=document.createElement('div');d.className='box';const hh=document.createElement('p');hh.className='bh';const i=document.createElement('i');i.textContent=n;hh.append(i,' '+t);d.append(hh,...kids);return d};
- det.append(p,box('①','묻고 싶은 것 정하기 (고르거나 직접 쓰기)',arow,qin),box('②','만들어진 요청문 확인, 물어볼 AI 누르기',pv,aibtns,cp,fb),box('③','받은 답을 붙여넣고 저장',pb,ta,sv),msg);
+ det.append(p,box('①','묻고 싶은 것을 자유롭게 쓰기',qin,chips,arow),box('②','만들어진 요청문 확인, 물어볼 AI 누르기',pv,aibtns,cp,fb),box('③','받은 답을 붙여넣고 저장',pb,ta,sv),msg);
  host.append(head,listEl,det);
  drawList();
 }
