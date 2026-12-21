@@ -343,6 +343,7 @@ function mineBox(host,phrase,verse,lo,hi){
  }
  const det=document.createElement('details');det.className='ask';
  const sum=document.createElement('summary');sum.textContent='내 AI에게 물어서 저장하기';det.append(sum);
+ const hb=document.createElement('button');hb.type='button';hb.className='howbtn';hb.textContent='▶ 한눈에 보기 (애니메이션)';hb.setAttribute('data-how','1');det.append(hb);
  const p=document.createElement('p');p.className='hint';p.textContent='질문 종류를 고르고 물어볼 AI를 누르면 요청문이 복사되고 그 AI가 열려요. 받은 답을 복사해 돌아와 붙여넣고 저장하세요. 같은 구간에 여러 개를 저장해도 서로 덮어쓰지 않아요.';
  const cp=document.createElement('button');cp.type='button';cp.textContent='요청문 복사';
  const fb=document.createElement('textarea');fb.rows=3;fb.readOnly=true;fb.hidden=true;fb.setAttribute('aria-label','복사할 요청문');
@@ -418,7 +419,7 @@ document.addEventListener('mouseup',()=>{mdown=false},true);
 window.addEventListener('blur',()=>{mdown=false});
 document.addEventListener('selectionchange',()=>{clearTimeout(window.__st);if(mdown)return;window.__st=setTimeout(checkSel,700)});
 $('px').onclick=()=>{pop.classList.remove('show');lastSel='';if(ss)ss.cancel()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('add').open&&!$('vocab').open&&!$('minedlg').open)$('px').click()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('add').open&&!$('vocab').open&&!$('minedlg').open&&!$('howdlg').open&&!$('vpop').open)$('px').click()});
 $('stop').addEventListener('click',()=>{if(ss)ss.cancel();clear()});
 
 // ── 주제 전환·삭제·구약/신약 구분 ────────────────────
@@ -454,6 +455,28 @@ async function gotoCard(key){
  const art=host&&host.closest('article');
  if(art){art.scrollIntoView({block:'center'});art.classList.add('flash');setTimeout(()=>art.classList.remove('flash'),1800)}
 }
+// 단어장 항목을 누르면 해석을 팝업으로 보여 준다.
+function openVocabPop(ref,n){
+ const dlg=$('vpop');if(!dlg)return;
+ $('vpop-h').textContent=n.phrase||'(표현)';
+ const b=$('vpop-b');b.innerHTML='';
+ const row=document.createElement('div');row.className='vp-row';
+ const hear=document.createElement('button');hear.type='button';hear.textContent='▶ 영어로 듣기';hear.onclick=()=>say(n.phrase);
+ const tag=document.createElement('span');tag.className='vt';tag.textContent=(n.a===n.b?'단어':'구절 표현')+' · '+ref;
+ row.append(hear,tag);b.append(row);
+ if(n.a===n.b){
+  const k=key(n.phrase),e=DICT[k]||DICT[k.replace(/’s$/,'')];
+  if(e){const d=document.createElement('div');d.className='box';const h=document.createElement('p');h.className='bh';h.textContent='사전';const t=document.createElement('p');t.textContent=`[${e[0]}] ${e[1]}`;d.append(h,t);b.append(d)}
+ }
+ const same=(readNotes()[ref]||[]).filter(x=>x.a===n.a&&x.b===n.b).sort((x,y)=>x.t-y.t);
+ same.forEach((x,i)=>{
+  const d=document.createElement('div');d.className='box';
+  const h=document.createElement('p');h.className='bh';h.textContent=same.length>1?`내 AI 답변 ${i+1}/${same.length}`:'내 AI 답변';
+  const t=document.createElement('div');t.className='nt';t.textContent=x.text;
+  d.append(h,t);b.append(d);
+ });
+ if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');
+}
 function drawVocab(){
  const all=readNotes(),q=$('vq').value.trim().toLowerCase(),box=$('vl');
  box.innerHTML='';
@@ -476,6 +499,11 @@ function drawVocab(){
    });
    const tag=document.createElement('span');tag.className='vt';tag.textContent=n.a===n.b?'단어':'구절 표현';
    el.querySelector('.nq').prepend(tag);
+   const ph=document.createElement('button');ph.type='button';ph.className='vphr';ph.textContent=(n.phrase||'(표현)')+' ›';ph.setAttribute('aria-label',n.phrase+' 해석 팝업으로 보기');
+   el.insertBefore(ph,el.firstChild);
+   const open=()=>openVocabPop(g.k,n);
+   ph.onclick=open;
+   el.addEventListener('click',e=>{if(!e.target.closest('button'))open()});
    sec.append(el);
   });
   box.append(sec);

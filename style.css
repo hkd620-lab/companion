@@ -170,3 +170,74 @@ dialog#minedlg::backdrop{background:rgba(0,0,0,.45)}
 #vocab .vg{padding:10px 12px;border-radius:12px}
 
 .note .nh{min-height:32px;padding:2px 10px;margin:4px 0 2px;font-size:13px;border:1px solid var(--wheat);border-radius:8px;background:var(--card);color:var(--ink)}
+
+/* 단어장 팝업 */
+.vphr{display:block;width:100%;text-align:left;margin:0 0 4px;padding:4px 0;border:0;background:none;color:var(--ink);font:700 17px/1.3 "Source Serif 4",Georgia,serif;cursor:pointer;text-decoration:underline dotted var(--wheat);text-underline-offset:4px}
+#vocab .note{cursor:pointer}
+dialog#vpop{width:min(560px,calc(100% - 20px));max-height:calc(100% - 24px);border:2px solid var(--wheat);border-radius:14px;background:var(--card);color:var(--ink);padding:0 18px 18px;overflow:auto}
+dialog#vpop::backdrop{background:rgba(0,0,0,.5)}
+#vpop .dh{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--card);padding:14px 0 6px;z-index:1}
+#vpop h2{font:600 22px/1.3 "Source Serif 4",Georgia,serif;margin:0}
+#vpop .dh .x{border:0;background:none;font-size:22px;min-height:40px}
+#vpop .vp-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+#vpop .nt{white-space:pre-wrap;font-size:15px;line-height:1.7}
+/* 사용법 애니메이션 */
+.howbtn{display:block;margin:8px 0;min-height:40px;padding:6px 14px;border:2px solid var(--wheat);border-radius:10px;background:light-dark(#fbf1d9,#2b2415);color:var(--ink);font:inherit;font-weight:700;font-size:14px}
+dialog#howdlg{width:min(560px,calc(100% - 20px));max-height:calc(100% - 24px);border:2px solid var(--wheat);border-radius:14px;background:var(--card);color:var(--ink);padding:0 18px 18px;overflow:auto}
+dialog#howdlg::backdrop{background:rgba(0,0,0,.5)}
+#howdlg .dh{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--card);padding:14px 0 6px;z-index:1}
+#howdlg h2{font:700 18px/1.3 "Noto Sans KR",sans-serif;margin:0}
+#howdlg .dh .x{border:0;background:none;font-size:22px;min-height:40px}
+.how-stage{position:relative;height:190px;border:2px solid var(--line);border-radius:12px;background:light-dark(#fffdf8,#1c1812);overflow:hidden;margin:8px 0}
+.scene{position:absolute;inset:0;opacity:0;transition:opacity .4s;pointer-events:none}
+.scene.on{opacity:1}
+.sc{position:relative;width:100%;height:100%;padding:18px 16px;font-size:15px}
+.hand{position:absolute;font-size:30px;opacity:0}
+.how-dots{display:flex;justify-content:center;gap:10px;margin:6px 0}
+.how-dots button{width:14px;height:14px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--wheat);background:none}
+.how-dots button[aria-current=true]{background:var(--wheat)}
+.how-cap b{display:block;font-size:16px;margin:4px 0}
+.how-cap p{margin:2px 0 8px;color:var(--soft);font-size:14px;line-height:1.6}
+/* 장면 1 */
+.s1 .verse{font:18px/1.8 "Source Serif 4",Georgia,serif;margin:14px 0}
+.s1 .sel{background:linear-gradient(#f2c14e,#f2c14e) no-repeat 0 0/0 100%;color:inherit}
+.on .s1 .sel,.on.s1 .sel{animation:sweep 1.6s .4s forwards}
+.s1 .hand{left:8%;top:56%}
+.on .s1 .hand{animation:slide1 1.8s .2s forwards}
+.s1 .tip{position:absolute;right:14px;bottom:14px;padding:6px 10px;border:2px solid var(--wheat);border-radius:10px;background:var(--card);opacity:0;font-weight:700}
+.on .s1 .tip{animation:pop .5s 2.1s forwards}
+@keyframes sweep{to{background-size:100% 100%}}
+@keyframes slide1{0%{opacity:0;transform:translateX(0)}15%{opacity:1}100%{opacity:1;transform:translateX(250px)}}
+@keyframes pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+/* 장면 2 */
+.s2 .ab{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.s2 .ab span{padding:8px 12px;border:1px solid var(--wheat);border-radius:10px;background:var(--bg)}
+.on .s2 .ab .hit{animation:hl 1s .8s forwards}
+.s2 .hand{left:54%;top:46%}
+.on .s2 .hand{animation:tap 1.1s .2s forwards}
+.s2 .clip,.s2 .win{position:absolute;padding:8px 12px;border:2px solid var(--wheat);border-radius:10px;background:var(--card);font-weight:700;opacity:0}
+.s2 .clip{left:16px;bottom:16px}
+.s2 .win{right:16px;bottom:16px}
+.on .s2 .clip{animation:pop .5s 1.5s forwards}
+.on .s2 .win{animation:pop .5s 2.2s forwards}
+@keyframes hl{to{background:var(--wheat);color:#fff}}
+@keyframes tap{0%{opacity:0;transform:translateY(40px)}40%{opacity:1;transform:translateY(0)}60%{transform:scale(.85)}100%{opacity:1;transform:scale(1)}}
+/* 장면 3 */
+.s3 .bub{max-width:86%;padding:8px 12px;border-radius:12px;margin:6px 0;opacity:0;line-height:1.5}
+.s3 .q{margin-left:auto;background:light-dark(#fbf1d9,#2b2415)}
+.s3 .a{background:var(--bg);border:1px solid var(--line)}
+.on .s3 .q{animation:pop .5s .2s forwards}
+.on .s3 .a{animation:pop .5s 1.2s forwards}
+.s3 .cpy{position:absolute;right:16px;bottom:14px;padding:6px 14px;border:2px solid var(--wheat);border-radius:10px;font-weight:700;opacity:0}
+.on .s3 .cpy{animation:pop .4s 2.2s forwards,hl 1s 2.8s forwards}
+/* 장면 4 */
+.s4 .ta{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px;min-height:70px}
+.s4 .ty{display:inline-block;overflow:hidden;white-space:nowrap;max-width:0;vertical-align:bottom}
+.on .s4 .ty{animation:typing 1.8s .3s steps(28) forwards}
+@keyframes typing{to{max-width:100%}}
+.s4 .sv{margin-top:10px;display:inline-block;padding:8px 14px;border-radius:10px;background:#2c5535;color:#fff;font-weight:700}
+.on .s4 .sv{animation:pulse .6s 2.3s 2}
+@keyframes pulse{50%{transform:scale(1.12)}}
+.s4 .ok{position:absolute;right:14px;bottom:14px;padding:8px 12px;border:2px solid #2c5535;border-radius:10px;font-weight:700;color:#2c5535;background:var(--card);opacity:0}
+.on .s4 .ok{animation:pop .5s 3.3s forwards}
+@media (prefers-reduced-motion:reduce){.scene .hand,.scene *{animation:none!important}.scene.on .sel{background-size:100% 100%}.scene.on .tip,.scene.on .clip,.scene.on .win,.scene.on .bub,.scene.on .cpy,.scene.on .ok{opacity:1}.scene.on .ty{max-width:100%}}

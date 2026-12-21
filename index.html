@@ -24,7 +24,7 @@
 <label>주제 <select id="topic" aria-label="주제 고르기"></select></label>
 <button id="addtopic" type="button" class="pri">＋ 주제 추가</button>
 <button id="deltopic" type="button" hidden>이 주제 삭제</button>
-<button id="vocabbtn" type="button">단어장</button>
+<button id="vocabbtn" type="button">단어장</button><button type="button" id="howbtn" data-how="1">AI 사용법</button>
 <div id="flt" role="group" aria-label="구약·신약 구분"><button type="button" data-f="all" aria-pressed="true">전체</button><button type="button" data-f="ot" aria-pressed="false">구약</button><button type="button" data-f="nt" aria-pressed="false">신약</button></div>
 </div></div>
 <div class="bar"><div class="wrap">
@@ -79,6 +79,17 @@
  <div class="arow"><button id="at-save" type="button" class="pri">선택한 구절을 카드로 추가</button><button id="at-back3" type="button">뒤로</button></div>
 </div>
 </dialog>
+<dialog id="howdlg" aria-labelledby="how-h">
+<form method="dialog" class="dh"><h2 id="how-h">내 AI에게 물어서 저장하기</h2><button class="x" aria-label="닫기">×</button></form>
+<div id="how-stage" class="how-stage"></div>
+<div id="how-dots" class="how-dots" role="group" aria-label="단계"></div>
+<div id="how-cap" class="how-cap" aria-live="polite"></div>
+<div class="arow"><button type="button" id="how-prev">◀ 이전</button><button type="button" id="how-play">⏸ 멈춤</button><button type="button" id="how-next">다음 ▶</button></div>
+</dialog>
+<dialog id="vpop" aria-labelledby="vpop-h">
+<form method="dialog" class="dh"><h2 id="vpop-h"></h2><button class="x" aria-label="닫기">×</button></form>
+<div id="vpop-b"></div>
+</dialog>
 <dialog id="minedlg" aria-labelledby="mine-h">
 <form method="dialog" class="dh"><h2 id="mine-h">내 AI 답변</h2><button class="x" aria-label="닫기">×</button></form>
 <div id="mine-l"></div>
@@ -100,5 +111,6 @@
 <script src="./gram.js"></script>
 <script src="./app.js"></script>
 <script src="./addtopic.js"></script>
+<script src="./howto.js"></script>
 </body>
 </html>
