@@ -30,11 +30,111 @@ article{background:var(--card);border:1px solid var(--line);border-radius:14px;p
 #pop .hw{font:600 24px/1.2 "Source Serif 4",Georgia,serif}
 #pop .pr{font-size:18px;color:var(--wheat);margin:4px 0}
 #pop .mn{font-size:17px}
+#pop .ctx{margin-top:8px;padding:8px 10px;border-left:3px solid var(--wheat);background:light-dark(#fbf1d9,#2b2415);border-radius:6px;font-size:15px;line-height:1.65}
+#pop .ctx b{color:var(--wheat)}
 #pop .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-#pop .gram{white-space:pre-wrap;font-size:16px;line-height:1.7;margin-top:8px;color:var(--soft)}
+#pop .gram{font-size:16px;line-height:1.7;margin-top:8px;color:var(--soft)}
+#pop .gi{margin:0 0 12px;color:var(--ink)}
+#pop .gq{font:600 15px/1.4 "Source Serif 4",Georgia,serif;color:var(--wheat);margin-bottom:2px}
+#pop .gw{font-size:14px;color:var(--soft);border-top:1px dashed var(--line);padding-top:8px}
 #pop .x{position:absolute;right:8px;top:6px;min-height:36px;border:0;background:none;font-size:20px;color:var(--soft)}
 .ko{font:400 17px/1.7 "Nanum Myeongjo","AppleMyungjo","Noto Serif KR",serif;color:var(--soft);margin:6px 0 0}
 .why{font-size:14px;margin:10px 0 0;padding-top:10px;border-top:1px dashed var(--line)}
 #note{font-size:13px;color:var(--soft);width:100%}
 footer{padding:10px 20px calc(40px + env(safe-area-inset-bottom));font-size:13px;color:var(--soft)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.tbar{padding:10px 20px;border-bottom:1px solid var(--line)}
+.tbar .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tbar select{max-width:min(260px,60vw)}
+.pri{background:var(--band);color:#f6efdc;border-color:var(--band)}
+:root[data-theme=dark] .pri{background:#2f5d3a;border-color:#2f5d3a}
+#flt{display:flex;gap:6px;margin-left:auto}
+#flt button[aria-pressed=true]{background:var(--wheat);color:#1a1207;border-color:var(--wheat)}
+.empty{color:var(--soft);padding:24px 4px}
+.en.none{font:14px/1.6 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;color:var(--soft)}
+.why b{color:var(--wheat);font-weight:600}
+#pop a,.hint a{color:var(--wheat)}
+#pop textarea{width:100%;font:inherit;font-size:14px;margin-top:8px}
+dialog#add{width:min(640px,calc(100% - 20px));max-height:calc(100% - 24px);border:2px solid var(--wheat);border-radius:14px;background:var(--card);color:var(--ink);padding:0 18px 18px;overflow:auto}
+dialog#add::backdrop{background:rgba(0,0,0,.45)}
+#add .dh{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--card);padding:14px 0 6px;z-index:1}
+#add h2{font:700 20px/1.3 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;margin:0}
+#add .dh .x{border:0;background:none;font-size:22px;min-height:40px}
+#add label{display:block;font-size:14px;color:var(--soft);margin:12px 0 4px}
+#add input[type=text],#add textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+#add textarea{font-size:14px;line-height:1.5}
+#add .hint{font-size:13px;color:var(--soft);margin:8px 0}
+#add .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+#add .chips button{min-height:40px;font-size:15px}
+#add .chips button.hit{border-color:var(--wheat);background:light-dark(#fbf1d9,#2b2415)}
+#add .arow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+#add .arow a{color:var(--wheat);padding:10px 4px}
+#add fieldset.tt{border:1px solid var(--line);border-radius:10px;margin:10px 0;padding:6px 12px 10px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}
+#add fieldset.tt legend{font-size:13px;color:var(--soft);padding:0 6px}
+#add fieldset.tt label{margin:4px 0;display:flex;gap:6px;align-items:center;color:var(--ink)}
+#add .grp{margin:16px 0 6px}
+#add .grp h3{font:600 16px/1.3 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#add .grp h3 span{flex:1}
+#add .grp h3 button{min-height:34px;font-size:13px;padding:0 10px}
+#add .cand{display:flex;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 8px;color:var(--ink);cursor:pointer}
+#add .cand input{margin-top:5px;width:20px;height:20px;flex:none}
+#add .cand .ct{font:600 15px/1.4 "Noto Sans KR",sans-serif;color:var(--wheat)}
+#add .cand .tx{font:15px/1.6 "Nanum Myeongjo","AppleMyungjo","Noto Serif KR",serif;color:var(--ink);margin-top:2px}
+#add .cand .st{font-size:13px;margin-top:4px;color:var(--soft)}
+#add .cand .st.warn{color:#b3541e}
+#add .cand .wy{font-size:13px;margin-top:4px;color:var(--soft)}
+#add .rej{font-size:13px;color:var(--soft);margin:8px 0}
+#add .rej li{margin:2px 0}
+
+.mine details{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+.mine summary,#pop .ask summary{cursor:pointer;color:var(--wheat);font-size:14px;min-height:32px}
+.note{margin:8px 0;padding:8px 10px;border-left:3px solid var(--wheat);background:light-dark(#fbf1d9,#2b2415);border-radius:6px;position:relative}
+.note .nq{font-size:12px;color:var(--soft);padding-right:64px}
+.note .nt{white-space:pre-wrap;font-size:15px;line-height:1.65;margin-top:2px}
+.note .nd{position:absolute;right:6px;top:4px;min-height:30px;font-size:12px;padding:0 8px}
+#pop .mine2{margin-top:10px}
+#pop .mh{font-size:13px;color:var(--soft);margin-top:4px}
+#pop .ask{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+#pop .ask textarea{margin:8px 0}
+#pop .ask .hint{font-size:13px;color:var(--soft);margin:6px 0}
+#pop .ask button{margin-right:6px}
+
+dialog#vocab{width:min(640px,calc(100% - 20px));max-height:calc(100% - 24px);border:2px solid var(--wheat);border-radius:14px;background:var(--card);color:var(--ink);padding:0 18px 18px;overflow:auto}
+dialog#vocab::backdrop{background:rgba(0,0,0,.45)}
+#vocab .dh{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--card);padding:14px 0 6px;z-index:1}
+#vocab h2{font:700 20px/1.3 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;margin:0}
+#vocab .dh .x{border:0;background:none;font-size:22px;min-height:40px}
+#vocab label{display:block;font-size:14px;color:var(--soft);margin:12px 0 4px}
+#vocab input[type=text],#vocab textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+#vocab textarea{font-size:14px;line-height:1.5}
+#vocab .hint{font-size:13px;color:var(--soft);margin:8px 0}
+#vocab .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+#vocab .chips button{min-height:40px;font-size:15px}
+#vocab .chips button.hit{border-color:var(--wheat);background:light-dark(#fbf1d9,#2b2415)}
+#vocab .arow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+#vocab .arow a{color:var(--wheat);padding:10px 4px}
+#vocab fieldset.tt{border:1px solid var(--line);border-radius:10px;margin:10px 0;padding:6px 12px 10px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}
+#vocab fieldset.tt legend{font-size:13px;color:var(--soft);padding:0 6px}
+#vocab fieldset.tt label{margin:4px 0;display:flex;gap:6px;align-items:center;color:var(--ink)}
+#vocab .grp{margin:16px 0 6px}
+#vocab .grp h3{font:600 16px/1.3 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#vocab .grp h3 span{flex:1}
+#vocab .grp h3 button{min-height:34px;font-size:13px;padding:0 10px}
+#vocab .cand{display:flex;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 8px;color:var(--ink);cursor:pointer}
+#vocab .cand input{margin-top:5px;width:20px;height:20px;flex:none}
+#vocab .cand .ct{font:600 15px/1.4 "Noto Sans KR",sans-serif;color:var(--wheat)}
+#vocab .cand .tx{font:15px/1.6 "Nanum Myeongjo","AppleMyungjo","Noto Serif KR",serif;color:var(--ink);margin-top:2px}
+#vocab .cand .st{font-size:13px;margin-top:4px;color:var(--soft)}
+#vocab .cand .st.warn{color:#b3541e}
+#vocab .cand .wy{font-size:13px;margin-top:4px;color:var(--soft)}
+#vocab .rej{font-size:13px;color:var(--soft);margin:8px 0}
+#vocab .rej li{margin:2px 0}
+#vocab .vf{display:flex;gap:6px;margin:8px 0}
+#vocab .vf button[aria-pressed=true]{background:var(--wheat);color:#1a1207;border-color:var(--wheat)}
+#vocab .vg{margin:14px 0}
+#vocab .vh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#vocab .vh b{font:600 15px/1.4 "Noto Sans KR",sans-serif;color:var(--wheat)}
+#vocab .vh button{min-height:34px;font-size:13px;padding:0 10px}
+.vt{display:inline-block;font-size:11px;border:1px solid var(--wheat);color:var(--wheat);border-radius:6px;padding:0 5px;margin-right:6px}
+article.flash{outline:3px solid var(--wheat);outline-offset:2px;transition:outline-color .3s}

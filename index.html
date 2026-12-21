@@ -17,9 +17,16 @@
 </head>
 <body>
 <header><div class="wrap">
-<h1>수고하며 사는 이유</h1>
-<p>신구약에서 고른 열두 구절. ▶를 누르면 문장을, 단어를 누르면 그 단어를 읽어 주고 발음과 뜻을 보여 줘요. 여러 단어를 드래그하면 문법 설명 자리가 열려요(준비 중).</p>
+<h1 id="title">수고하며 사는 이유</h1>
+<p>성경 구절을 영어와 한글로 나란히 보여 줘요. ▶를 누르면 문장을, 단어를 누르면 그 단어를 읽어 주고 발음과 뜻을 보여 줘요. 여러 단어를 드래그하면 그 부분의 문법 설명이 나와요.</p>
 </div></header>
+<div class="tbar"><div class="wrap">
+<label>주제 <select id="topic" aria-label="주제 고르기"></select></label>
+<button id="addtopic" type="button" class="pri">＋ 주제 추가</button>
+<button id="deltopic" type="button" hidden>이 주제 삭제</button>
+<button id="vocabbtn" type="button">단어장</button>
+<div id="flt" role="group" aria-label="구약·신약 구분"><button type="button" data-f="all" aria-pressed="true">전체</button><button type="button" data-f="ot" aria-pressed="false">구약</button><button type="button" data-f="nt" aria-pressed="false">신약</button></div>
+</div></div>
 <div class="bar"><div class="wrap">
 <label>음성 <select id="voice"></select></label>
 <label>속도 <input id="rate" type="range" min="0.6" max="1.2" step="0.05" value="0.9"></label>
@@ -28,8 +35,58 @@
 </div></div>
 <main><div class="wrap" id="list"></div></main>
 <div id="pop" role="dialog" aria-live="polite"><button class="x" id="px" type="button" aria-label="닫기">×</button><div id="pc"></div></div>
+<dialog id="add" aria-labelledby="add-h">
+<form method="dialog" class="dh"><h2 id="add-h">주제 추가</h2><button class="x" aria-label="닫기">×</button></form>
+<div id="s1">
+ <label for="at-q">어떤 주제의 구절을 보고 싶으세요?</label>
+ <input id="at-q" type="text" maxlength="80" placeholder="예) 복음이 무엇인지 알려주는 성경구절" autocomplete="off">
+ <p class="hint" id="at-hint"></p>
+ <div id="at-chips" class="chips"></div>
+ <div class="arow"><button id="at-ai" type="button">내 AI에게 물어서 찾기</button></div>
+ <p class="hint">목록에 없는 주제나 문장으로 적은 주제는 쓰시는 AI(ChatGPT, Gemini 등)에게 물어서 찾을 수 있어요. 이 앱은 AI와 직접 연결하지 않고, 답변에 적힌 구절이 실제로 있는지 본문과 대조해 확인해요.</p>
+</div>
+<div id="s2" hidden>
+ <p class="hint">1) 요청문을 복사해 쓰시는 AI에 붙여넣고, 2) 받은 답변을 아래에 붙여넣으세요.</p>
+ <fieldset class="tt"><legend>받고 싶은 구절</legend>
+  <label><input type="checkbox" id="at-ot" checked> 구약</label>
+  <label><input type="checkbox" id="at-nt" checked> 신약</label>
+  <label>각각 <select id="at-n"><option>3</option><option selected>4</option><option>6</option></select>개</label>
+ </fieldset>
+ <label for="at-prompt">요청문</label>
+ <textarea id="at-prompt" rows="6" readonly></textarea>
+ <div class="arow"><button id="at-copy" type="button">요청문 복사</button>
+ <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT 열기</a>
+ <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer">Gemini 열기</a></div>
+ <label for="at-answer">AI 답변 붙여넣기</label>
+ <textarea id="at-answer" rows="6" maxlength="20000" placeholder="AI가 준 답변을 여기에 붙여넣으세요."></textarea>
+ <div class="arow"><button id="at-check" type="button" class="pri">답변 검사하기</button><button id="at-back2" type="button">뒤로</button></div>
+ <p class="hint" id="at-msg" role="status"></p>
+</div>
+<div id="s3" hidden>
+ <label for="at-name">주제 이름</label>
+ <input id="at-name" type="text" maxlength="40">
+ <div id="at-groups"></div>
+ <div id="at-rej"></div>
+ <p class="hint" id="at-msg3" role="status"></p>
+ <div class="arow"><button id="at-save" type="button" class="pri">선택한 구절을 카드로 추가</button><button id="at-back3" type="button">뒤로</button></div>
+</div>
+</dialog>
+<dialog id="vocab" aria-labelledby="vocab-h">
+<form method="dialog" class="dh"><h2 id="vocab-h">단어장</h2><button class="x" aria-label="닫기">×</button></form>
+<p class="hint">내 AI 답변을 저장한 단어와 구절 표현이 여기에 모여요. 이 기기에만 저장돼요.</p>
+<input id="vq" type="text" placeholder="찾기 (영어·한글)" autocomplete="off" aria-label="단어장에서 찾기">
+<div id="vf" class="vf" role="group" aria-label="종류"><button type="button" data-f="all" aria-pressed="true">전체</button><button type="button" data-f="w" aria-pressed="false">단어</button><button type="button" data-f="p" aria-pressed="false">구절 표현</button></div>
+<p class="hint" id="vmsg" role="status"></p>
+<div id="vl"></div>
+<div class="arow"><button id="vcopy" type="button">모두 복사</button><span class="hint" id="vcopymsg" role="status"></span></div>
+</dialog>
 <footer><div class="wrap">영어: World English Bible(공개 저작물) · 한글: 개역한글 · Companion(동행)</div></footer>
 <script src="./data.js"></script>
+<script src="./books.js"></script>
+<script src="./topiclib.js"></script>
+<script src="./topics.js"></script>
+<script src="./gram.js"></script>
 <script src="./app.js"></script>
+<script src="./addtopic.js"></script>
 </body>
 </html>

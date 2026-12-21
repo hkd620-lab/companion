@@ -1,11 +1,172 @@
-// Companion(동행) — 수고하며 사는 이유
+// Companion(동행) — 성경 구절 영·한 학습 카드
 // 음성은 브라우저 Web Speech API만 사용한다. (claude.use 의존 없음)
 (()=>{
-const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let i=0;
-const words=t=>t.split(/(\s+)/).map(p=>{const m=p.match(/^([^A-Za-z’']*)([A-Za-z’']+)(.*)$/);return m?`${esc(m[1])}<span class="w">${esc(m[2])}</span>${esc(m[3])}`:esc(p)}).join('');
-document.getElementById('list').innerHTML=groups.map(g=>`<section><h2>${esc(g.t)}</h2>${g.v.map(x=>`<article><div class="ref">${esc(x.r)}</div><button class="play" type="button" data-i="${i}">▶ 문장 듣기</button><p class="en" data-i="${i++}">${words(x.en)}</p><p class="ko">${esc(x.ko)}</p><p class="why">${esc(x.w)}</p></article>`).join('')}</section>`).join('');
-const texts=groups.flatMap(g=>g.v.map(x=>x.en));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const list=$('list');
+const words=t=>{let k=0;return t.split(/(\s+)/).map(p=>{const m=p.match(/^([^A-Za-z’']*)([A-Za-z’']+)(.*)$/);return m?`${esc(m[1])}<span class="w" data-k="${k++}">${esc(m[2])}</span>${esc(m[3])}`:esc(p)}).join('')};
+const TL=TopicLib;
+
+// ── 본문 불러오기 (data/ko, data/en 책별 파일. 처음 열 때 저장되어 오프라인에서도 열려요) ──
+const bookCache=new Map();
+function loadBook(lang,b){
+ const k=lang+b;
+ if(!bookCache.has(k))bookCache.set(k,fetch(`./data/${lang}/${b}.json`).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).catch(e=>{bookCache.delete(k);throw e}));
+ return bookCache.get(k);
+}
+// 영어(WEB)와 개역한글의 절 번호가 어긋나 영어를 보여 주지 않는 장
+const NOEN=new Set(['21:6','44:14','46:13','63:1']);
+async function resolveItem(it){
+ const [ko,en]=await Promise.all([loadBook('ko',it.b),loadBook('en',it.b).catch(()=>null)]);
+ const cut=d=>d.chapters[it.c-1].slice(it.f-1,it.l);
+ let enText='';
+ if(en&&!NOEN.has(it.b+':'+it.c)){const p=cut(en);if(p.every(Boolean))enText=p.join(' ')}
+ return {ref:TL.label(it)+' · '+TL.label(it,'en'),en:enText,ko:cut(ko).join(' '),why:it.why||'',words:it.words||[],t:TL.testament(it.b),custom:true};
+}
+
+// ── 주제 저장 ────────────────────────────────────
+const KEY='companion-topics-v1',CUR='companion-topic-current';
+const BUILTIN={id:'builtin',name:'수고하며 사는 이유'};
+function cleanItem(it){
+ if(!it||![it.b,it.c,it.f,it.l].every(Number.isInteger))return null;
+ const bk=TL.BOOKS[it.b];
+ if(!bk||it.c<1||it.c>bk.v.length||it.f<1||it.l<it.f||it.l>bk.v[it.c-1])return null;
+ const words=(Array.isArray(it.words)?it.words:[]).slice(0,8).filter(w=>w&&typeof w.w==='string'&&typeof w.ko==='string').map(w=>({w:w.w.slice(0,30),ko:w.ko.slice(0,200)}));
+ return {b:it.b,c:it.c,f:it.f,l:it.l,why:typeof it.why==='string'?it.why.slice(0,200):'',words};
+}
+function readTopics(){
+ try{
+  const a=JSON.parse(localStorage.getItem(KEY)||'[]');
+  return (Array.isArray(a)?a:[]).filter(t=>t&&typeof t.id==='string'&&/^[a-z0-9-]{1,40}$/.test(t.id)&&typeof t.name==='string'&&t.name.trim()&&Array.isArray(t.items))
+   .map(t=>({id:t.id,name:t.name.slice(0,40),items:t.items.slice(0,80).map(cleanItem).filter(Boolean)}));
+ }catch(e){return []}
+}
+function writeTopics(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){return false}}
+const nameKey=s=>String(s).normalize('NFC').toLowerCase().replace(/\s+/g,'');
+// 같은 이름의 주제가 있으면 구절을 보태고, 없으면 새로 만든다.
+function addTopic(name,items){
+ const all=readTopics(),k=nameKey(name);
+ let t=all.find(x=>nameKey(x.name)===k);
+ if(!t){t={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:name.trim().slice(0,40),items:[]};all.push(t)}
+ const have=new Set(t.items.map(x=>[x.b,x.c,x.f,x.l].join(':')));
+ items.map(cleanItem).filter(Boolean).forEach(x=>{const id=[x.b,x.c,x.f,x.l].join(':');if(!have.has(id)){have.add(id);t.items.push(x)}});
+ t.items=t.items.slice(0,80);
+ if(!writeTopics(all))return null;
+ return t.id;
+}
+function deleteTopic(id){writeTopics(readTopics().filter(t=>t.id!==id))}
+
+
+// ── 내 AI 답변 (드래그한 구간에 묶어 이 기기에 저장. 같은 구간에도 여러 개를 쌓고 덮어쓰지 않는다) ──
+const NKEY='companion-notes-v1',NMAX=50,TMAX=6000;
+function readNotes(){
+ try{
+  const o=JSON.parse(localStorage.getItem(NKEY)||'{}'),out={};
+  if(!o||typeof o!=='object'||Array.isArray(o))return {};
+  Object.keys(o).forEach(k=>{
+   if(!Array.isArray(o[k]))return;
+   const l=o[k].filter(n=>n&&typeof n.id==='string'&&typeof n.text==='string'&&n.text.trim()&&Number.isInteger(n.a)&&Number.isInteger(n.b)&&n.b>=n.a)
+    .map(n=>({id:n.id,a:n.a,b:n.b,phrase:String(n.phrase||'').slice(0,200),text:n.text.slice(0,TMAX),t:+n.t||0}));
+   if(l.length)out[k]=l;
+  });
+  return out;
+ }catch(e){return {}}
+}
+function writeNotes(o){try{localStorage.setItem(NKEY,JSON.stringify(o));setTimeout(updVocabCount,0);return true}catch(e){return false}}
+function notesFor(key){return readNotes()[key]||[]}
+// 반환: 'ok' | 'dup'(같은 구간에 같은 글이 이미 있음) | 'full'(구절당 개수 초과) | 'fail'(저장 실패)
+function addNote(key,n){
+ const o=readNotes(),l=o[key]||[],text=n.text.trim().slice(0,TMAX);
+ if(l.some(x=>x.a===n.a&&x.b===n.b&&x.text.trim()===text))return 'dup';
+ if(l.length>=NMAX)return 'full';
+ l.push({id:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),a:n.a,b:n.b,phrase:n.phrase.slice(0,200),text,t:Date.now()});
+ o[key]=l;
+ return writeNotes(o)?'ok':'fail';
+}
+function delNote(key,id){
+ const o=readNotes();if(!o[key])return;
+ o[key]=o[key].filter(x=>x.id!==id);if(!o[key].length)delete o[key];
+ writeNotes(o);
+}
+const when=t=>t?new Date(t).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'}):'';
+// 노트 한 개를 그린다. 삭제는 두 번 눌러야 지워진다.
+function noteEl(key,n,after){
+ const d=document.createElement('div');d.className='note';
+ const q=document.createElement('div');q.className='nq';q.textContent=(n.phrase?n.phrase+' · ':'')+when(n.t);
+ const t=document.createElement('div');t.className='nt';t.textContent=n.text;
+ const b=document.createElement('button');b.type='button';b.className='nd';b.textContent='삭제';
+ let tm=0;
+ b.onclick=()=>{
+  if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='정말 삭제?';tm=setTimeout(()=>{b.dataset.armed='';b.textContent='삭제'},3000);return}
+  clearTimeout(tm);delNote(key,n.id);after();
+ };
+ d.append(q,t,b);return d;
+}
+// 카드 아래 '내 AI 답변' 목록(답변이 있을 때만)
+function refreshMine(i){
+ const c=cards[i];const wrap=list.querySelector(`.mine[data-i="${i}"]`);
+ if(!c||!wrap)return;
+ const l=notesFor(c.ref);wrap.innerHTML='';
+ if(!l.length)return;
+ const det=document.createElement('details');
+ const sum=document.createElement('summary');sum.textContent=`내 AI 답변 ${l.length}개`;
+ det.append(sum);
+ l.slice().sort((x,y)=>x.a-y.a||x.t-y.t).forEach(n=>det.append(noteEl(c.ref,n,()=>{refreshMine(i);if(pop.classList.contains('show')&&lastSel)lastSel=''})));
+ wrap.append(det);
+}
+
+// ── 화면 ─────────────────────────────────────────
+let topic=BUILTIN,cards=[],filter='all',curBuiltin=true,shownFor=0;
+const testamentOf=r=>{const i=TL.BOOKS.findIndex(b=>r.startsWith(b.k+' '));return i<0?'nt':TL.testament(i)};
+function builtinCards(){
+ return groups.flatMap(g=>g.v.map(x=>({ref:x.r,en:x.en,ko:x.ko,why:x.w,t:testamentOf(x.r),group:g.t})));
+}
+function render(){
+ const vis=cards.map((c,i)=>[c,i]).filter(([c])=>filter==='all'||c.t===filter);
+ const card=([c,i])=>`<article><div class="ref">${esc(c.ref)}</div>${c.en?`<button class="play" type="button" data-i="${i}">▶ 문장 듣기</button><p class="en" data-i="${i}">${words(c.en)}</p>`:'<p class="en none">영어 본문은 이 구절에서 표시하지 않아요. (영어 번역본과 절 번호가 달라요)</p>'}<p class="ko">${esc(c.ko)}</p>${c.why?`<p class="why">${c.custom?'<b>내 AI의 설명 </b>':''}${esc(c.why)}</p>`:''}<div class="mine" data-i="${i}"></div></article>`;
+ let html='';
+ if(curBuiltin){
+  const seen=[];vis.forEach(v=>{if(!seen.includes(v[0].group))seen.push(v[0].group)});
+  html=seen.map(g=>`<section><h2>${esc(g)}</h2>${vis.filter(v=>v[0].group===g).map(card).join('')}</section>`).join('');
+ }else{
+  html=[['ot','구약'],['nt','신약']].map(([t,n])=>{const v=vis.filter(x=>x[0].t===t);return v.length?`<section><h2>${n}</h2>${v.map(card).join('')}</section>`:''}).join('');
+ }
+ list.innerHTML=html||'<p class="empty">이 구분에는 구절이 없어요.</p>';
+ vis.forEach(([,i])=>refreshMine(i));
+ const n={ot:cards.filter(c=>c.t==='ot').length,nt:cards.filter(c=>c.t==='nt').length};
+ $('flt').querySelectorAll('button').forEach(b=>{
+  const f=b.dataset.f;b.setAttribute('aria-pressed',String(f===filter));
+  b.textContent={all:`전체 ${n.ot+n.nt}`,ot:`구약 ${n.ot}`,nt:`신약 ${n.nt}`}[f];
+ });
+}
+function fillSelect(){
+ const sel=$('topic');
+ sel.innerHTML='';
+ [BUILTIN,...readTopics()].forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=t.name;sel.append(o)});
+ sel.value=topic.id;
+}
+async function showTopic(id){
+ const token=++shownFor;
+ if(ss)ss.cancel();
+ pop.classList.remove('show');lastSel='';
+ const custom=id!==BUILTIN.id?readTopics().find(t=>t.id===id):null;
+ topic=custom||BUILTIN;curBuiltin=!custom;filter='all';
+ try{localStorage.setItem(CUR,topic.id)}catch(e){}
+ $('title').textContent=topic.name;document.title=topic.name+' · Companion(동행)';
+ $('deltopic').hidden=curBuiltin;$('deltopic').textContent='이 주제 삭제';
+ fillSelect();
+ if(curBuiltin){cards=builtinCards();render();return}
+ cards=[];list.innerHTML='<p class="empty">본문을 불러오는 중이에요…</p>';
+ try{
+  const got=await Promise.all(custom.items.map(resolveItem));
+  if(token!==shownFor)return;
+  cards=got;render();
+ }catch(e){
+  if(token!==shownFor)return;
+  list.innerHTML='<p class="empty">본문을 불러오지 못했어요. 인터넷에 연결한 뒤 다시 열어 주세요. (한 번 열어 본 책은 오프라인에서도 열려요)</p>';
+ }
+}
+
 const sel=document.getElementById('voice'),rate=document.getElementById('rate'),note=document.getElementById('note');
 const ss=window.speechSynthesis;
 let voices=[];
@@ -68,54 +229,226 @@ function say(text,el){
  try{ss.speak(u)}catch(err){note.textContent='음성을 재생하지 못했어요.'}
 }
 
+
 // ── 단어 팝업 ───────────────────────────────────
 const key=w=>w.toLowerCase().replace(/'/g,'’');
-function showWord(w){
- const k=key(w),e=DICT[k]||DICT[k.replace(/’s$/,'')];
- pc.innerHTML=`<div class="hw"></div><div class="pr"></div><div class="mn"></div><div class="row"><button type="button" id="again">다시 듣기</button><button type="button" id="slow">천천히</button></div>`;
+function showWord(w,i,wk){
+ const k=key(w),kk=k.replace(/’s$/,''),e=DICT[k]||DICT[kk];
+ let ctx=null,ai=false;
+ if(curBuiltin){
+  const c=(typeof WORDCTX!=='undefined'?WORDCTX:[]).find(x=>x[0]===i&&(key(x[1])===k||key(x[1])===kk));
+  if(c)ctx=c[2];
+ }else{
+  const c=((cards[i]||{}).words||[]).find(x=>key(x.w)===k||key(x.w)===kk);
+  if(c){ctx=c.ko;ai=true}
+ }
+ pc.innerHTML=`<div class="hw"></div><div class="pr"></div><div class="mn"></div><div class="ctx"></div><div class="row"><button type="button" id="again">다시 듣기</button><button type="button" id="slow">천천히</button></div><div class="mine2"></div>`;
  pc.querySelector('.hw').textContent=w;
  pc.querySelector('.pr').textContent=e?'['+e[0]+']':'';
- pc.querySelector('.mn').textContent=e?e[1]:'사전에 없는 단어예요.';
- document.getElementById('again').onclick=()=>say(w);
- document.getElementById('slow').onclick=()=>{const r=rate.value;rate.value=0.6;say(w);rate.value=r};
+ const mn=pc.querySelector('.mn');
+ if(e)mn.textContent=e[1];
+ else{
+  mn.textContent='이 앱의 사전에 없는 단어예요. ';
+  const a=document.createElement('a');a.href='https://en.dict.naver.com/#/search?query='+encodeURIComponent(kk.replace(/’/g,"'"));
+  a.target='_blank';a.rel='noopener noreferrer';a.textContent='네이버 사전에서 찾기';mn.append(a);
+ }
+ const cx=pc.querySelector('.ctx');
+ if(ctx){const b=document.createElement('b');b.textContent=ai?'이 구절에서 (내 AI의 해설) ':'이 구절에서 ';cx.append(b,ctx)}else cx.remove();
+ $('again').onclick=()=>say(w);
+ $('slow').onclick=()=>{const r=rate.value;rate.value=0.6;say(w);rate.value=r};
+ if(Number.isInteger(wk)&&cards[i])mineBox(pc.querySelector('.mine2'),w,i,wk,wk);
  pop.classList.add('show');say(w);
 }
 
-// ── 여러 단어 드래그: 문법 설명은 준비 중 ──────────────
+// ── 여러 단어 드래그: 문법 설명 ───────────────────────
+// 기본 12구절은 GRAM(gram.js)의 설명 중 드래그한 단어와 겹치는 것을 모두 보여 준다.
+// 내가 만든 주제의 구절에는 준비된 설명이 없어서, 내 AI에게 물어볼 요청문을 복사할 수 있게 한다.
 let lastSel='';
-function showPhrase(phrase){
+const norm=w=>w.toLowerCase().replace(/'/g,'’');
+const gramByVerse={};
+function gramFor(vi){
+ if(!curBuiltin)return [];
+ if(gramByVerse[vi])return gramByVerse[vi];
+ const spans=[...document.querySelectorAll(`.en[data-i="${vi}"] .w`)].map(s=>norm(s.textContent));
+ const out=[];
+ (typeof GRAM!=='undefined'?GRAM:[]).forEach(([v,p,n])=>{
+  if(v!==vi)return;
+  const P=(p.match(/[A-Za-z’']+/g)||[]).map(norm);
+  for(let s=0;s+P.length<=spans.length;s++){
+   if(P.every((w,k)=>spans[s+k]===w)){out.push({a:s,b:s+P.length-1,p,n});break}
+  }
+ });
+ return gramByVerse[vi]=out.sort((x,y)=>x.a-y.a||y.b-x.b);
+}
+async function copyText(text,fallback){
+ try{await navigator.clipboard.writeText(text);return true}
+ catch(e){if(fallback){fallback.value=text;fallback.hidden=false;fallback.focus();fallback.select()}return false}
+}
+function showPhrase(phrase,verse,ks){
  lastSel=phrase;
- pc.innerHTML=`<div class="hw"></div><div class="row"><button type="button" id="hear">듣기</button></div><div class="gram">문법 설명은 준비 중이에요.</div>`;
+ const lo=Math.min(...ks),hi=Math.max(...ks);
+ const hits=gramFor(verse).filter(g=>g.a<=hi&&g.b>=lo);
+ pc.innerHTML=`<div class="hw"></div><div class="row"><button type="button" id="hear">듣기</button></div><div class="gram"></div><div class="mine2"></div>`;
  const h=pc.querySelector('.hw');h.textContent=phrase;h.style.fontSize='20px';
- document.getElementById('hear').onclick=()=>say(phrase);
+ const box=pc.querySelector('.gram');
+ if(hits.length){
+  hits.forEach(g=>{
+   const d=document.createElement('div');d.className='gi';
+   const q=document.createElement('div');q.className='gq';q.textContent=g.p;
+   const t=document.createElement('div');t.textContent=g.n;
+   d.append(q,t);box.append(d);
+  });
+ }else if(curBuiltin){
+  box.textContent='이 부분의 문법 설명은 아직 없어요. 문장의 한 덩어리(절이나 구)를 드래그해 보세요.';
+ }else{
+  box.textContent='이 구절에는 아직 준비된 문법 설명이 없어요. 아래에서 내 AI에게 물어볼 수 있어요.';
+ }
+ const ws=[...document.querySelectorAll(`.en[data-i="${verse}"] .w`)].filter(s=>{const k=+s.dataset.k;return k>=lo&&k<=hi}).map(s=>s.textContent);
+ if(ws.length<=10){
+  const gl=ws.map(w=>{const k=key(w),e=DICT[k]||DICT[k.replace(/’s$/,'')];return e?`${w} ${e[1]}`:''}).filter(Boolean);
+  if(gl.length){const d=document.createElement('div');d.className='gw';d.textContent='단어: '+gl.join(' · ');box.append(d)}
+ }
+ mineBox(pc.querySelector('.mine2'),phrase,verse,lo,hi);
+ $('hear').onclick=()=>say(phrase);
  pop.classList.add('show');
 }
+// 드래그한 구간과 겹치는 내 AI 답변 보기 + 새 답변 물어보기·붙여넣기·저장
+function mineBox(host,phrase,verse,lo,hi){
+ const c=cards[verse]||{},key=c.ref;
+ const head=document.createElement('div');head.className='mh';
+ const listEl=document.createElement('div');
+ function drawList(){
+  const l=notesFor(key).filter(n=>n.a<=hi&&n.b>=lo).sort((x,y)=>x.t-y.t);
+  head.textContent=l.length?`내 AI 답변 ${l.length}개 (이 구간과 겹치는 것)`:'';
+  listEl.innerHTML='';
+  l.forEach(n=>listEl.append(noteEl(key,n,()=>{drawList();refreshMine(verse)})));
+ }
+ const det=document.createElement('details');det.className='ask';
+ const sum=document.createElement('summary');sum.textContent='내 AI에게 물어서 저장하기';det.append(sum);
+ const p=document.createElement('p');p.className='hint';p.textContent='요청문을 복사해 쓰시는 AI(ChatGPT, Gemini 등)에 붙여넣고, 받은 답변을 아래에 붙여넣어 저장하세요. 같은 구간에 여러 개를 저장해도 서로 덮어쓰지 않아요.';
+ const cp=document.createElement('button');cp.type='button';cp.textContent='요청문 복사';
+ const fb=document.createElement('textarea');fb.rows=3;fb.readOnly=true;fb.hidden=true;fb.setAttribute('aria-label','복사할 요청문');
+ const ta=document.createElement('textarea');ta.rows=5;ta.maxLength=TMAX;ta.placeholder='AI의 답변을 여기에 붙여넣으세요.';ta.setAttribute('aria-label','내 AI 답변');
+ const sv=document.createElement('button');sv.type='button';sv.className='pri';sv.textContent='이 구간에 저장';
+ const msg=document.createElement('p');msg.className='hint';msg.setAttribute('role','status');
+ cp.onclick=async()=>{
+  const ok=await copyText(`다음 영어 성경(World English Bible) 구절에서 ‘${phrase}’ 부분의 뜻과 문법을 한국어로 쉽게 설명해 주세요. 이 구절의 앞뒤 맥락에 맞게 시제, 구문, 문장 안에서의 역할을 알려 주세요.\n\n${c.ref}\n${c.en}`,fb);
+  msg.textContent=ok?'요청문을 복사했어요. 쓰시는 AI에 붙여넣으세요.':'자동 복사가 안 돼서 위에 띄웠어요. 직접 복사해 주세요.';
+ };
+ sv.onclick=()=>{
+  if(!ta.value.trim()){msg.textContent='저장할 답변을 붙여넣어 주세요.';ta.focus();return}
+  const r=addNote(key,{a:lo,b:hi,phrase,text:ta.value});
+  msg.textContent={ok:'저장했어요. 카드 아래 ‘내 AI 답변’에서도 다시 볼 수 있어요.',dup:'같은 구간에 같은 답변이 이미 저장되어 있어요.',full:'이 구절에는 더 저장할 수 없어요(최대 50개). 안 쓰는 답변을 지워 주세요.',fail:'저장하지 못했어요. 이 브라우저에서 저장이 막혀 있을 수 있어요.'}[r];
+  if(r==='ok'){ta.value='';drawList();refreshMine(verse)}
+ };
+ det.append(p,cp,fb,ta,sv,msg);
+ host.append(head,listEl,det);
+ drawList();
+}
 
-const list=document.getElementById('list');
 list.addEventListener('click',e=>{
  const b=e.target.closest('.play');
- if(b){say(texts[b.dataset.i],list.querySelector(`.en[data-i="${b.dataset.i}"]`));return}
+ if(b){say(cards[b.dataset.i].en,list.querySelector(`.en[data-i="${b.dataset.i}"]`));return}
  const w=e.target.closest('.w');
  if(!w)return;
  const s=getSelection();
  if(s&&!s.isCollapsed&&s.toString().trim().split(/\s+/).length>1)return;
- showWord(w.textContent);
+ showWord(w.textContent,+w.closest('.en').dataset.i,+w.dataset.k);
 });
 function checkSel(){
  const s=getSelection();if(!s||s.isCollapsed)return;
  const t=s.toString().replace(/\s+/g,' ').trim();
  if(t.split(' ').length<2)return;
  const p=s.anchorNode&&(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement)?.closest('.en');
- if(!p)return;
+ if(!p||p.classList.contains('none'))return;
  if(t===lastSel&&pop.classList.contains('show'))return;
- showPhrase(t);
+ const r=s.getRangeAt(0);
+ const ks=[...p.querySelectorAll('.w')].filter(w=>r.intersectsNode(w)).map(w=>+w.dataset.k);
+ if(!ks.length)return;
+ showPhrase(t,+p.dataset.i,ks);
 }
 document.addEventListener('mouseup',()=>setTimeout(checkSel,10));
 document.addEventListener('touchend',()=>setTimeout(checkSel,400));
 document.addEventListener('selectionchange',()=>{clearTimeout(window.__st);window.__st=setTimeout(checkSel,700)});
-document.getElementById('px').onclick=()=>{pop.classList.remove('show');lastSel='';if(ss)ss.cancel()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('px').click()});
-document.getElementById('stop').addEventListener('click',()=>{if(ss)ss.cancel();clear()});
+$('px').onclick=()=>{pop.classList.remove('show');lastSel='';if(ss)ss.cancel()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('add').open&&!$('vocab').open)$('px').click()});
+$('stop').addEventListener('click',()=>{if(ss)ss.cancel();clear()});
+
+// ── 주제 전환·삭제·구약/신약 구분 ────────────────────
+$('topic').addEventListener('change',e=>showTopic(e.target.value));
+$('flt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;render()});
+let delTimer=0;
+$('deltopic').addEventListener('click',()=>{
+ const b=$('deltopic');
+ if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='정말 삭제할까요?';delTimer=setTimeout(()=>{b.dataset.armed='';b.textContent='이 주제 삭제'},4000);return}
+ clearTimeout(delTimer);b.dataset.armed='';
+ deleteTopic(topic.id);showTopic(BUILTIN.id);
+});
+
+// ── 단어장: 저장한 내 AI 답변(단어·구절 표현)을 한곳에 모아 보기 ──────────
+const vdlg=$('vocab');let vfilter='all';
+function updVocabCount(){
+ const n=Object.values(readNotes()).reduce((s,l)=>s+l.length,0);
+ $('vocabbtn').textContent=n?`단어장 ${n}`:'단어장';
+}
+// 이 카드(구절 라벨)가 어느 주제에 있는지: 기본 주제이거나 내가 만든 주제
+function ownerOf(key){
+ if(builtinCards().some(c=>c.ref===key))return BUILTIN.id;
+ const t=readTopics().find(t=>t.items.some(it=>TL.label(it)+' · '+TL.label(it,'en')===key));
+ return t?t.id:null;
+}
+async function gotoCard(key){
+ const id=ownerOf(key);if(!id)return;
+ vdlg.close();
+ if(id!==topic.id)await showTopic(id);
+ else if(filter!=='all'){filter='all';render()}
+ const idx=cards.findIndex(c=>c.ref===key);
+ const host=list.querySelector(`.mine[data-i="${idx}"]`);
+ const art=host&&host.closest('article');
+ if(art){art.scrollIntoView({block:'center'});art.classList.add('flash');setTimeout(()=>art.classList.remove('flash'),1800)}
+}
+function drawVocab(){
+ const all=readNotes(),q=$('vq').value.trim().toLowerCase(),box=$('vl');
+ box.innerHTML='';
+ const groups=Object.keys(all).map(k=>{
+  const l=all[k].filter(n=>(vfilter==='all'||(vfilter==='w'?n.a===n.b:n.a<n.b))&&(!q||(n.phrase+' '+n.text+' '+k).toLowerCase().includes(q)));
+  return {k,l,last:Math.max(0,...all[k].map(n=>n.t))};
+ }).filter(g=>g.l.length).sort((x,y)=>y.last-x.last);
+ const total=groups.reduce((s,g)=>s+g.l.length,0);
+ $('vmsg').textContent=Object.keys(all).length?`${total}개`:'아직 저장한 답변이 없어요. 구절의 영어 단어를 누르거나 여러 단어를 드래그한 뒤, 팝업의 ‘내 AI에게 물어서 저장하기’를 써 보세요.';
+ groups.forEach(g=>{
+  const sec=document.createElement('section');sec.className='vg';
+  const h=document.createElement('div');h.className='vh';
+  const t=document.createElement('b');t.textContent=g.k;h.append(t);
+  if(ownerOf(g.k)){const b=document.createElement('button');b.type='button';b.textContent='카드에서 보기';b.onclick=()=>gotoCard(g.k);h.append(b)}
+  sec.append(h);
+  g.l.slice().sort((x,y)=>x.a-y.a||x.t-y.t).forEach(n=>{
+   const el=noteEl(g.k,n,()=>{
+    const i=cards.findIndex(c=>c.ref===g.k);if(i>=0)refreshMine(i);
+    drawVocab();
+   });
+   const tag=document.createElement('span');tag.className='vt';tag.textContent=n.a===n.b?'단어':'구절 표현';
+   el.querySelector('.nq').prepend(tag);
+   sec.append(el);
+  });
+  box.append(sec);
+ });
+}
+$('vocabbtn').addEventListener('click',()=>{$('vq').value='';vfilter='all';$('vf').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f==='all')));drawVocab();$('vcopymsg').textContent='';if(vdlg.showModal)vdlg.showModal();else vdlg.setAttribute('open','')});
+$('vq').addEventListener('input',drawVocab);
+$('vf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;vfilter=b.dataset.f;$('vf').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));drawVocab()});
+$('vcopy').addEventListener('click',async()=>{
+ const all=readNotes();
+ const txt=Object.keys(all).map(k=>`■ ${k}\n`+all[k].slice().sort((x,y)=>x.a-y.a||x.t-y.t).map(n=>`- [${n.a===n.b?'단어':'구절 표현'}] ${n.phrase}\n${n.text}`).join('\n\n')).join('\n\n');
+ if(!txt){$('vcopymsg').textContent='복사할 내용이 없어요.';return}
+ const ok=await copyText(txt,null);
+ $('vcopymsg').textContent=ok?'단어장 전체를 복사했어요. 메모 앱 등에 붙여넣어 보관할 수 있어요.':'자동 복사가 안 됐어요. 이 브라우저에서는 복사가 막혀 있을 수 있어요.';
+});
+updVocabCount();
+window.CompanionApp={addTopic,showTopic,loadBook,resolveItem,readTopics};
+let first=BUILTIN.id;
+try{first=localStorage.getItem(CUR)||first}catch(e){}
+showTopic(first);
 
 // ── PWA: 서비스 워커 ────────────────────────────
 if('serviceWorker' in navigator){
