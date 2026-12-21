@@ -321,6 +321,14 @@ function showPhrase(phrase,verse,ks){
  $('hear').onclick=()=>say(phrase);
  pop.classList.add('show');
 }
+const AIKEY='companion-ai-pick';
+const AIS=[
+ {n:'ChatGPT',u:'https://chatgpt.com/',q:'?q='},
+ {n:'Gemini',u:'https://gemini.google.com/app'},
+ {n:'Grok',u:'https://grok.com/',q:'?q='},
+ {n:'Claude',u:'https://claude.ai/new',q:'?q='},
+ {n:'카카오 모두의 AI 톡톡박사',u:'https://ai4all.kakao.com/'}
+];
 // 드래그한 구간과 겹치는 내 AI 답변 보기 + 새 답변 물어보기·붙여넣기·저장
 function mineBox(host,phrase,verse,lo,hi){
  const c=cards[verse]||{},key=c.ref;
@@ -338,19 +346,40 @@ function mineBox(host,phrase,verse,lo,hi){
  const cp=document.createElement('button');cp.type='button';cp.textContent='요청문 복사';
  const fb=document.createElement('textarea');fb.rows=3;fb.readOnly=true;fb.hidden=true;fb.setAttribute('aria-label','복사할 요청문');
  const ta=document.createElement('textarea');ta.rows=5;ta.maxLength=TMAX;ta.placeholder='AI의 답변을 여기에 붙여넣으세요.';ta.setAttribute('aria-label','내 AI 답변');
+ const pb=document.createElement('button');pb.type='button';pb.textContent='복사한 답변 붙여넣기';
+ pb.onclick=async()=>{try{const t=await navigator.clipboard.readText();if(t.trim()){ta.value=t;msg.textContent='클립보드의 내용을 붙여넣었어요. 확인하고 저장하세요.'}else msg.textContent='클립보드가 비어 있어요.'}catch(e){msg.textContent='자동으로 붙여넣지 못했어요. 아래 칸에 직접 붙여넣어 주세요.';ta.focus()}};
  const sv=document.createElement('button');sv.type='button';sv.className='pri';sv.textContent='이 구간에 저장';
  const msg=document.createElement('p');msg.className='hint';msg.setAttribute('role','status');
+ const QS=[
+  {n:'뜻과 문법 설명',f:()=>`다음 영어 성경(World English Bible) 구절에서 ‘${phrase}’ 부분의 뜻과 문법을 한국어로 쉽게 설명해 주세요. 이 구절의 앞뒤 맥락에 맞게 시제, 구문, 문장 안에서의 역할을 알려 주세요.\n\n${c.ref}\n${c.en}`},
+  {n:'예시 문장 5개',f:()=>`영어 성경 구절(World English Bible)에 나온 표현 ‘${phrase}’를 주제로, 같은 표현이나 문법을 써서 쉽고 자연스러운 영어 예시 문장 5개를 만들어 주세요. 각 문장마다 한국어 번역과 한 줄 설명을 붙여 주세요. 원래 구절의 의미에서 벗어나지 않게 해 주세요.\n\n${c.ref}\n${c.en}`}
+ ];
+ const qsel=document.createElement('select');qsel.setAttribute('aria-label','질문 종류');
+ QS.forEach((q,k)=>{const o=document.createElement('option');o.value=k;o.textContent=q.n;qsel.append(o)});
+ const reqNow=()=>QS[+qsel.value].f();
  cp.onclick=async()=>{
-  const ok=await copyText(`다음 영어 성경(World English Bible) 구절에서 ‘${phrase}’ 부분의 뜻과 문법을 한국어로 쉽게 설명해 주세요. 이 구절의 앞뒤 맥락에 맞게 시제, 구문, 문장 안에서의 역할을 알려 주세요.\n\n${c.ref}\n${c.en}`,fb);
+  const ok=await copyText(reqNow(),fb);
   msg.textContent=ok?'요청문을 복사했어요. 쓰시는 AI에 붙여넣으세요.':'자동 복사가 안 돼서 위에 띄웠어요. 직접 복사해 주세요.';
  };
+ // 물어볼 AI를 골라 바로 열기: 요청문을 복사하고 그 AI의 새 창을 연다.
+ const sel=document.createElement('select');sel.setAttribute('aria-label','물어볼 AI 고르기');
+ AIS.forEach((a,k)=>{const o=document.createElement('option');o.value=k;o.textContent=a.n;sel.append(o)});
+ try{const sv0=localStorage.getItem(AIKEY);if(sv0!==null&&AIS[+sv0])sel.value=sv0}catch(e){}
+ const go=document.createElement('button');go.type='button';go.textContent='복사하고 열기';
+ go.onclick=()=>{
+  const a=AIS[+sel.value];try{localStorage.setItem(AIKEY,sel.value)}catch(e){}
+  const u=a.q&&encodeURIComponent(reqNow()).length<1800?a.u+a.q+encodeURIComponent(reqNow()):a.u;
+  window.open(u,'_blank','noopener,noreferrer');
+  copyText(reqNow(),fb).then(ok=>{msg.textContent=ok?`요청문을 복사하고 ${a.n}을(를) 열었어요. 입력창이 비어 있으면 붙여넣기(Ctrl/⌘+V) 하세요. 로그인이 필요할 수 있어요.`:`${a.n}을(를) 열었어요. 위에 띄운 요청문을 복사해 붙여넣으세요.`});
+ };
+ const arow=document.createElement('div');arow.className='airow';arow.append(qsel,sel,go);
  sv.onclick=()=>{
   if(!ta.value.trim()){msg.textContent='저장할 답변을 붙여넣어 주세요.';ta.focus();return}
   const r=addNote(key,{a:lo,b:hi,phrase,text:ta.value});
   msg.textContent={ok:'저장했어요. 카드 아래 ‘내 AI 답변’에서도 다시 볼 수 있어요.',dup:'같은 구간에 같은 답변이 이미 저장되어 있어요.',full:'이 구절에는 더 저장할 수 없어요(최대 50개). 안 쓰는 답변을 지워 주세요.',fail:'저장하지 못했어요. 이 브라우저에서 저장이 막혀 있을 수 있어요.'}[r];
   if(r==='ok'){ta.value='';drawList();refreshMine(verse)}
  };
- det.append(p,cp,fb,ta,sv,msg);
+ det.append(p,arow,cp,fb,pb,ta,sv,msg);
  host.append(head,listEl,det);
  drawList();
 }
@@ -376,9 +405,14 @@ function checkSel(){
  if(!ks.length)return;
  showPhrase(t,+p.dataset.i,ks);
 }
-document.addEventListener('mouseup',()=>setTimeout(checkSel,10));
+document.addEventListener('mouseup',()=>{clearTimeout(window.__st);setTimeout(checkSel,10)});
 document.addEventListener('touchend',()=>setTimeout(checkSel,400));
-document.addEventListener('selectionchange',()=>{clearTimeout(window.__st);window.__st=setTimeout(checkSel,700)});
+// 마우스를 누르고 있는 동안(드래그 중)에는 해석을 띄우지 않고, 떼면 띄운다.
+let mdown=false;
+document.addEventListener('mousedown',e=>{if(e.button===0)mdown=true},true);
+document.addEventListener('mouseup',()=>{mdown=false},true);
+window.addEventListener('blur',()=>{mdown=false});
+document.addEventListener('selectionchange',()=>{clearTimeout(window.__st);if(mdown)return;window.__st=setTimeout(checkSel,700)});
 $('px').onclick=()=>{pop.classList.remove('show');lastSel='';if(ss)ss.cancel()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('add').open&&!$('vocab').open&&!$('minedlg').open)$('px').click()});
 $('stop').addEventListener('click',()=>{if(ss)ss.cancel();clear()});
